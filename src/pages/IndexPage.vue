@@ -1,23 +1,54 @@
 <template>
-  <q-page class="flex flex-center">
-    <div class="column items-center">
-      <img
-        alt="Quasar logo"
-        src="~@/assets/quasar-logo-vertical.svg"
-        style="width: 200px; height: 200px"
-      />
-
-      <q-btn
-        class="q-mt-md"
-        color="primary"
-        to="/second"
-        label="Go to Second Page"
-        no-caps
-      />
+  <q-page>
+    <div class="row">
+      <div class="col">
+        <AttributesComponent></AttributesComponent>
+      </div>
+      <div class="col">
+        Picture
+      </div>
+      <div class="col">
+        Beschreibung
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        Fertigkeiten
+      </div>
+      <div class="col">
+        Talente
+      </div>
+      <div class="col">
+        Rüstung & Waffen
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        Ausrüstung
+      </div>
+      <div class="col">
+        Verbrauchsgüter
+      </div>
+      <div class="col">
+        Reittier
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        Notizen
+      </div>
+      <div class="col">
+        Zauber
+      </div>
+      <div class="col">
+        Zauberbuch
+      </div>
     </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
+import AttributesComponent from '@/components/AttributesComponent.vue';
+
 //
 </script>
