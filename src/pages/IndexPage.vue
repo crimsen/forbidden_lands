@@ -21,7 +21,9 @@
       </div>
     </div>
     <div class="row">
-      <div class="col">Fertigkeiten</div>
+      <div class="col">
+        <SkillsComponent :editing="isEditing" />
+      </div>
       <div class="col">Talente</div>
       <div class="col">Rüstung & Waffen</div>
     </div>
@@ -43,6 +45,7 @@ import { ref } from "vue";
 import AppearanceComponent from "@/components/AppearanceComponent.vue";
 import AttributesComponent from "@/components/AttributesComponent.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
+import SkillsComponent from "@/components/SkillsComponent.vue";
 
 const isEditing = ref(false);
 </script>
