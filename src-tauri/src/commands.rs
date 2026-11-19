@@ -1,0 +1,69 @@
+//! Tauri-Commands — die einzige Schnittstelle zwischen Frontend und Datenbank.
+//!
+//! Das Frontend ruft diese Commands über `invoke` auf und kennt kein SQL.
+
+use tauri::State;
+
+use crate::db::{self, Db};
+use crate::model::{CharacterState, Ruleset, RulesetRevision};
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Session {
+    pub device_id: String,
+    pub character_id: String,
+}
+
+/// Liefert (und erzeugt bei Bedarf) die stabilen IDs dieses Geräts.
+#[tauri::command]
+pub async fn initialize(db: State<'_, Db>) -> Result<Session, String> {
+    let device_id = db::meta_get_or_create(&db.pool, "device_id").await?;
+    let character_id =
+        db::meta_get_or_create(&db.pool, "current_character_id").await?;
+    Ok(Session {
+        device_id,
+        character_id,
+    })
+}
+
+#[tauri::command]
+pub async fn load_character(
+    db: State<'_, Db>,
+    character_id: String,
+) -> Result<Option<CharacterState>, String> {
+    db::load_character(&db.pool, &character_id).await
+}
+
+#[tauri::command]
+pub async fn append_character_revision(
+    db: State<'_, Db>,
+    character_id: String,
+    state: CharacterState,
+    ruleset_revision_id: Option<String>,
+) -> Result<(), String> {
+    let device_id = db::meta_get_or_create(&db.pool, "device_id").await?;
+    db::append_character_revision(
+        &db.pool,
+        &device_id,
+        &character_id,
+        ruleset_revision_id.as_deref(),
+        &state,
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn load_ruleset(
+    db: State<'_, Db>,
+) -> Result<Option<RulesetRevision>, String> {
+    db::load_ruleset(&db.pool).await
+}
+
+#[tauri::command]
+pub async fn append_ruleset_revision(
+    db: State<'_, Db>,
+    ruleset: Ruleset,
+) -> Result<String, String> {
+    let device_id = db::meta_get_or_create(&db.pool, "device_id").await?;
+    db::append_ruleset_revision(&db.pool, &device_id, &ruleset).await
+}
