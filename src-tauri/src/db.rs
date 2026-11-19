@@ -267,6 +267,7 @@ mod tests {
 
     fn ruleset() -> Ruleset {
         Ruleset {
+            attributes: vec!["Stärke".to_string()],
             weapons: vec![],
             armor: vec![],
             items: vec![],

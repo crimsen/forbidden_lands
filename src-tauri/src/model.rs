@@ -190,6 +190,7 @@ pub struct Spell {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Ruleset {
+    pub attributes: Vec<String>,
     pub weapons: Vec<Weapon>,
     pub armor: Vec<ArmorItem>,
     pub items: Vec<GearItem>,
