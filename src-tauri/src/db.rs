@@ -199,3 +199,149 @@ fn now_millis() -> i64 {
         .map(|duration| duration.as_millis() as i64)
         .unwrap_or(0)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use super::*;
+    use crate::model::{Appearance, GearEntry, GearSet, Money, Weapon};
+
+    async fn memory_pool() -> SqlitePool {
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .expect("in-memory sqlite");
+        init_schema(&pool).await.expect("schema");
+        pool
+    }
+
+    fn character(name: &str) -> CharacterState {
+        CharacterState {
+            name: name.to_string(),
+            profession: String::new(),
+            kin: String::new(),
+            attributes: HashMap::new(),
+            appearance: Appearance {
+                face: String::new(),
+                body: String::new(),
+                clothing: String::new(),
+            },
+            picture: None,
+            skills: vec![],
+            xp: 0,
+            advanced_mode: false,
+            talents: vec![],
+            character_gear: GearSet {
+                weapons: vec![GearEntry {
+                    id: "w1".to_string(),
+                    equipped: true,
+                    data: Weapon {
+                        name: "Schwert".to_string(),
+                        grip: "1H".to_string(),
+                        bonus: "+2".to_string(),
+                        damage: 2,
+                        range: "Arm".to_string(),
+                        properties: String::new(),
+                        weight: "Normal".to_string(),
+                        price: Some(10),
+                        notes: String::new(),
+                    },
+                }],
+                armor: vec![],
+                consumables: vec![],
+                items: vec![],
+            },
+            mounts: vec![],
+            willpower: 0,
+            spellbook: vec![],
+            notes: String::new(),
+            money: Money {
+                gold: 0,
+                silver: 0,
+                copper: 0,
+            },
+        }
+    }
+
+    fn ruleset() -> Ruleset {
+        Ruleset {
+            weapons: vec![],
+            armor: vec![],
+            items: vec![],
+            consumables: vec!["Nahrung".to_string()],
+            animals: vec![],
+            talents: vec![],
+            spells: vec![],
+            spell_disciplines: vec![],
+            skills: vec![],
+            kin_options: vec!["Menschen".to_string()],
+            profession_options: vec![],
+        }
+    }
+
+    #[tokio::test]
+    async fn meta_ids_are_stable() {
+        let pool = memory_pool().await;
+
+        let first = meta_get_or_create(&pool, "device_id").await.unwrap();
+        let second = meta_get_or_create(&pool, "device_id").await.unwrap();
+
+        assert_eq!(first, second);
+        assert!(!first.is_empty());
+    }
+
+    #[tokio::test]
+    async fn character_revisions_round_trip_per_character() {
+        let pool = memory_pool().await;
+        assert!(load_character(&pool, "c1").await.unwrap().is_none());
+
+        append_character_revision(&pool, "dev", "c1", None, &character("A"))
+            .await
+            .unwrap();
+        append_character_revision(
+            &pool,
+            "dev",
+            "c1",
+            Some("rev-1"),
+            &character("B"),
+        )
+        .await
+        .unwrap();
+        append_character_revision(&pool, "dev", "c2", None, &character("C"))
+            .await
+            .unwrap();
+
+        let loaded = load_character(&pool, "c1").await.unwrap().unwrap();
+        assert_eq!(loaded.name, "B");
+        assert_eq!(loaded.character_gear.weapons[0].data.name, "Schwert");
+        assert_eq!(
+            load_character(&pool, "c2").await.unwrap().unwrap().name,
+            "C"
+        );
+
+        let (count,): (i64,) = sqlx::query_as(
+            "SELECT COUNT(*) FROM revision WHERE character_id = ?",
+        )
+        .bind("c1")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(count, 2);
+    }
+
+    #[tokio::test]
+    async fn ruleset_revisions_round_trip() {
+        let pool = memory_pool().await;
+        assert!(load_ruleset(&pool).await.unwrap().is_none());
+
+        let id = append_ruleset_revision(&pool, "dev", &ruleset())
+            .await
+            .unwrap();
+
+        let stored = load_ruleset(&pool).await.unwrap().unwrap();
+        assert_eq!(stored.id, id);
+        assert_eq!(stored.ruleset.consumables, vec!["Nahrung".to_string()]);
+    }
+}
