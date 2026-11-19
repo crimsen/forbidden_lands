@@ -65,7 +65,9 @@
       </div>
     </div>
     <div class="row">
-      <div class="col">Notizen</div>
+      <div class="col">
+        <NotesComponent />
+      </div>
     </div>
   </q-page>
 </template>
@@ -79,6 +81,7 @@ import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue"
 import ConsumablesComponent from "@/components/ConsumablesComponent.vue";
 import ItemsComponent from "@/components/ItemsComponent.vue";
 import LoadSummary from "@/components/LoadSummary.vue";
+import NotesComponent from "@/components/NotesComponent.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
 import SpellbookComponent from "@/components/SpellbookComponent.vue";

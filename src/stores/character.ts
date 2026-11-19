@@ -53,6 +53,7 @@ export const useCharacterStore = defineStore("character", () => {
   );
   const willpower = ref(0);
   const spellbook = ref<string[]>([]);
+  const notes = ref("");
 
   const kinTalent = computed(() => kinTalentFor(kin.value));
 
@@ -242,6 +243,7 @@ export const useCharacterStore = defineStore("character", () => {
     consumables,
     willpower,
     spellbook,
+    notes,
     kinTalent,
     magicRanks,
     castableSpells,
