@@ -6,13 +6,13 @@
         <span class="text-caption text-grey-6 q-mr-xs">EP</span>
         <q-input
           v-if="editing"
-          v-model.number="xp"
+          v-model.number="store.xp"
           type="number"
           dense
           outlined
           style="width: 90px"
         />
-        <span v-else class="text-body2">{{ xp }}</span>
+        <span v-else class="text-body2">{{ store.xp }}</span>
       </div>
     </div>
 
@@ -26,23 +26,25 @@
         :name="row.name"
         :editing="editing"
         :xp="xpFor(row)"
-        @confirm="confirm(row)"
+        @confirm="store.confirmSkill(row.name)"
       />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { watch } from "vue";
 import SkillComponent from "./SkillComponent.vue";
 import {
-  SKILLS,
   skillRaiseTotal,
   type SkillAttribute,
   type SkillRow
 } from "@/model/skill";
+import { useCharacterStore } from "@/stores/character";
 
 const props = defineProps<{ editing: boolean }>();
+
+const store = useCharacterStore();
 
 const attributes: SkillAttribute[] = [
   "Stärke",
@@ -51,31 +53,21 @@ const attributes: SkillAttribute[] = [
   "Empathie"
 ];
 
-const xp = ref(0);
-const rows = ref<SkillRow[]>(
-  SKILLS.map(skill => ({ ...skill, draft: skill.value }))
-);
-
 const rowsByAttribute = (attribute: SkillAttribute) =>
-  rows.value.filter(row => row.attribute === attribute);
+  store.skills.filter(row => row.attribute === attribute);
 
 // für andere Zeilen schon verplante EP abziehen, damit man EP nicht doppelt vergibt
 const xpFor = (row: SkillRow) =>
-  rows.value
+  store.skills
     .filter(other => other !== row)
     .reduce(
       (sum, other) => sum + skillRaiseTotal(other.value, other.draft),
-      xp.value
+      store.xp
     );
-
-const confirm = (row: SkillRow) => {
-  xp.value -= skillRaiseTotal(row.value, row.draft);
-  row.value = row.draft;
-};
 
 // Beim Moduswechsel offene Steigerungen verwerfen und draft an value angleichen
 watch(
   () => props.editing,
-  () => rows.value.forEach(row => (row.draft = row.value))
+  () => store.skills.forEach(row => (row.draft = row.value))
 );
 </script>

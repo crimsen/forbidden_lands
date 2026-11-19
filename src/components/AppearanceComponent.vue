@@ -5,28 +5,29 @@
       <div class="text-caption text-grey-6">{{ field.label }}</div>
       <q-input
         v-if="editing"
-        v-model="appearance[field.key]"
+        v-model="store.appearance[field.key]"
         type="textarea"
         autogrow
         outlined
         dense
       />
-      <div v-else class="text-body2">{{ appearance[field.key] || "–" }}</div>
+      <div v-else class="text-body2">
+        {{ store.appearance[field.key] || "–" }}
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
-import type { Appearance } from "@/model";
+import { useCharacterStore } from "@/stores/character";
 
 defineProps<{ editing: boolean }>();
+
+const store = useCharacterStore();
 
 const fields = [
   { key: "face", label: "Gesicht" },
   { key: "body", label: "Körper" },
   { key: "clothing", label: "Kleidung" }
 ] as const;
-
-const appearance = ref<Appearance>({ face: "", body: "", clothing: "" });
 </script>

@@ -1,8 +1,6 @@
-export type SkillAttribute =
-  | "Stärke"
-  | "Geschicklichkeit"
-  | "Verstand"
-  | "Empathie";
+import type { AttributeName } from "./index";
+
+export type SkillAttribute = AttributeName;
 
 export interface Skill {
   name: string;
@@ -21,8 +19,9 @@ export const skillRaiseCost = (newValue: number) => newValue * 5;
 /** Kumulierte Kosten von `from` (exklusiv) bis `to` (inklusive). */
 export const skillRaiseTotal = (from: number, to: number) => {
   let total = 0;
-  for (let value = from + 1; value <= to; value++)
+  for (let value = from + 1; value <= to; value++) {
     total += skillRaiseCost(value);
+  }
   return total;
 };
 

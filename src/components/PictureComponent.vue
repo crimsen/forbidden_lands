@@ -1,30 +1,23 @@
 <template>
-  <q-img :src="src" ratio="1" class="bg-grey-3 rounded-borders">
+  <q-img :img-src="store.picture" ratio="1" class="bg-grey-3 rounded-borders">
     <template #error>
       <div class="absolute-full flex flex-center text-grey-6">Kein Bild</div>
     </template>
   </q-img>
-  <q-file
-    v-if="editing"
-    v-model="file"
-    label="Bild wählen"
-    accept="image/*"
-    dense
-    outlined
-    class="q-mt-sm"
-  />
+  <q-file v-if="editing" v-model="file" label="Bild wählen" accept="image/*" dense outlined class="q-mt-sm" />
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { useCharacterStore } from "@/stores/character";
 
 defineProps<{ editing: boolean }>();
 
-const src = defineModel<string>();
+const store = useCharacterStore();
 const file = ref<File | null>(null);
 
 watch(file, value => {
-  if (src.value?.startsWith("blob:")) URL.revokeObjectURL(src.value);
-  src.value = value ? URL.createObjectURL(value) : undefined;
+  if (store.picture?.startsWith("blob:")) URL.revokeObjectURL(store.picture);
+  store.picture = value ? URL.createObjectURL(value) : undefined;
 });
 </script>
