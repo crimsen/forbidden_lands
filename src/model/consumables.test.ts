@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { downgradeDie, upgradeDie } from "./consumables";
+import { downgradeDie, upgradeDie, consumableForItem } from "./consumables";
 
 describe("upgradeDie", () => {
   it("raises one step, starting at W6", () => {
@@ -22,5 +22,22 @@ describe("downgradeDie", () => {
   it("empties on a W6 (or when already empty)", () => {
     expect(downgradeDie("W6")).toBeNull();
     expect(downgradeDie(null)).toBeNull();
+  });
+});
+
+describe("consumableForItem", () => {
+  it("maps arrow items with their kind", () => {
+    expect(consumableForItem("Pfeile, Eisenspitze")).toBe(
+      "Pfeile (Eisenspitze)"
+    );
+    expect(consumableForItem("Pfeile, Holzspitze")).toBe("Pfeile (Holzspitze)");
+  });
+
+  it("maps torches", () => {
+    expect(consumableForItem("Fackeln")).toBe("Fackeln");
+  });
+
+  it("returns null for other items", () => {
+    expect(consumableForItem("Seil, 10 Meter")).toBeNull();
   });
 });

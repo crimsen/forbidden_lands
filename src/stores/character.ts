@@ -13,7 +13,8 @@ import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
 import { carryCapacity, loadOf, packeselBonus } from "@/model/load";
 import {
-  CONSUMABLE_TYPES,
+  FIXED_CONSUMABLES,
+  consumableForItem,
   downgradeDie,
   upgradeDie,
   type Consumable
@@ -49,7 +50,7 @@ export const useCharacterStore = defineStore("character", () => {
   });
   const items = ref<GearItem[]>([]);
   const consumables = ref<Consumable[]>(
-    CONSUMABLE_TYPES.map(name => ({ name, die: null }))
+    FIXED_CONSUMABLES.map(name => ({ name, die: null }))
   );
   const willpower = ref(0);
   const spellbook = ref<string[]>([]);
@@ -147,7 +148,25 @@ export const useCharacterStore = defineStore("character", () => {
     armor.value[part] = null;
   };
 
+  const ensureConsumable = (consumableName: string) => {
+    let consumable = consumables.value.find(row => row.name === consumableName);
+    if (!consumable) {
+      consumable = { name: consumableName, die: null };
+      consumables.value.push(consumable);
+    }
+    return consumable;
+  };
+
   const addItem = (item: GearItem) => {
+    const consumableName = consumableForItem(item.name);
+    if (consumableName) {
+      const consumable = ensureConsumable(consumableName);
+      const steps = Math.max(1, item.quantity);
+      for (let step = 0; step < steps; step++) {
+        consumable.die = upgradeDie(consumable.die);
+      }
+      return;
+    }
     items.value.push(item);
   };
 

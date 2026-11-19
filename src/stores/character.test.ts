@@ -166,7 +166,7 @@ describe("character store", () => {
 
     store.addItem({
       ...blankItem(),
-      name: "Fackeln",
+      name: "Seil, 10 Meter",
       weight: "Normal",
       quantity: 2
     });
@@ -193,6 +193,33 @@ describe("character store", () => {
 
     store.useConsumable("Nahrung"); // W6 → aufgebraucht
     expect(store.currentLoad).toBe(0);
+  });
+
+  it("routes consumable items to the resource die instead of the inventory", () => {
+    const store = useCharacterStore();
+
+    store.addItem({ ...blankItem(), name: "Fackeln" });
+    expect(store.items).toHaveLength(0);
+    expect(store.consumables.find(row => row.name === "Fackeln")?.die).toBe(
+      "W6"
+    );
+
+    store.addItem({ ...blankItem(), name: "Seil, 10 Meter" });
+    expect(store.items.map(item => item.name)).toContain("Seil, 10 Meter");
+  });
+
+  it("creates a separate consumable die per arrow kind", () => {
+    const store = useCharacterStore();
+
+    store.addItem({ ...blankItem(), name: "Pfeile, Holzspitze" });
+    store.addItem({ ...blankItem(), name: "Pfeile, Eisenspitze" });
+
+    expect(
+      store.consumables.find(row => row.name === "Pfeile (Holzspitze)")?.die
+    ).toBe("W6");
+    expect(
+      store.consumables.find(row => row.name === "Pfeile (Eisenspitze)")?.die
+    ).toBe("W6");
   });
 
   it("manages willpower points", () => {

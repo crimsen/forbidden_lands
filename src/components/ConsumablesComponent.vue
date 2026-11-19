@@ -2,7 +2,7 @@
   <div>
     <div class="text-subtitle1 q-mb-sm">Verbrauchsgüter</div>
     <div
-      v-for="consumable in store.consumables"
+      v-for="consumable in visibleConsumables"
       :key="consumable.name"
       class="row items-center no-wrap q-py-xs"
     >
@@ -47,7 +47,17 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import { FIXED_CONSUMABLES } from "@/model/consumables";
 import { useCharacterStore } from "@/stores/character";
 
 const store = useCharacterStore();
+
+// Nahrung/Wasser immer, Pfeile/Fackeln nur wenn vorhanden
+const visibleConsumables = computed(() =>
+  store.consumables.filter(
+    consumable =>
+      FIXED_CONSUMABLES.includes(consumable.name) || consumable.die !== null
+  )
+);
 </script>

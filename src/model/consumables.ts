@@ -7,7 +7,19 @@ export interface Consumable {
   die: ResourceDie | null; // null = aufgebraucht
 }
 
-export const CONSUMABLE_TYPES = ["Nahrung", "Wasser", "Pfeile", "Fackeln"];
+/** Immer sichtbar (mit +/-). */
+export const FIXED_CONSUMABLES = ["Nahrung", "Wasser"];
+
+/** Ausrüstungs-Item, das zu einem Verbrauchsgut gehört (sonst null).
+ *  Pfeile tragen ihre Sorte im Namen: "Pfeile, Holzspitze". */
+export const consumableForItem = (name: string): string | null => {
+  if (name.startsWith("Pfeile,")) {
+    const type = name.slice("Pfeile,".length).trim();
+    return type ? `Pfeile (${type})` : "Pfeile";
+  }
+  if (name.startsWith("Fackeln")) return "Fackeln";
+  return null;
+};
 
 /** Eine Einheit hinzufügen: eine Stufe hoch (null → W6, W12 bleibt W12). */
 export const upgradeDie = (die: ResourceDie | null): ResourceDie | null => {
