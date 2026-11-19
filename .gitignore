@@ -27,4 +27,6 @@ yarn-error.log*
 
 AGENTS.md
 plan.md
+game_logic/
+.codegraph
 
