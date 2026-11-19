@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCharacterStore } from "./character";
+import { blankWeapon } from "@/model/weapons";
 
 describe("character store", () => {
   beforeEach(() => {
@@ -112,5 +113,35 @@ describe("character store", () => {
     store.setTalentLevel("Axtkämpfer", -1);
 
     expect(row.level).toBe(0);
+  });
+
+  it("starts with the unarmed weapon", () => {
+    const store = useCharacterStore();
+    expect(store.weapons.some(weapon => weapon.name === "Unbewaffnet")).toBe(
+      true
+    );
+  });
+
+  it("adds, updates and removes weapons", () => {
+    const store = useCharacterStore();
+    const initial = store.weapons.length;
+
+    store.addWeapon({ ...blankWeapon(), name: "Testwaffe" });
+    expect(store.weapons.length).toBe(initial + 1);
+
+    const index = store.weapons.findIndex(
+      weapon => weapon.name === "Testwaffe"
+    );
+    store.updateWeapon(index, {
+      ...blankWeapon(),
+      name: "Testwaffe",
+      damage: 5
+    });
+    expect(store.weapons[index]?.damage).toBe(5);
+
+    store.removeWeapon(index);
+    expect(
+      store.weapons.find(weapon => weapon.name === "Testwaffe")
+    ).toBeUndefined();
   });
 });

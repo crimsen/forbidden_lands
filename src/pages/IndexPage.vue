@@ -31,7 +31,11 @@
       <div class="col">
         <TalentsComponent :editing="isEditing" />
       </div>
-      <div class="col">Rüstung & Waffen</div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <WeaponsComponent />
+      </div>
     </div>
     <div class="row">
       <div class="col">Ausrüstung</div>
@@ -54,6 +58,7 @@ import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue"
 import PictureComponent from "@/components/PictureComponent.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";
+import WeaponsComponent from "@/components/WeaponsComponent.vue";
 
 const isEditing = ref(false);
 </script>
