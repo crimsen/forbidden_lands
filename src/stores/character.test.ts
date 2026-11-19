@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useCharacterStore } from "./character";
 import { blankWeapon } from "@/model/weapons";
 import { ARMOR_ITEMS } from "@/model/armor";
+import { blankItem } from "@/model/items";
 
 describe("character store", () => {
   beforeEach(() => {
@@ -156,5 +157,31 @@ describe("character store", () => {
 
     store.clearArmor("Kopf");
     expect(store.armor.Kopf).toBeNull();
+  });
+
+  it("sums the load of carried gear", () => {
+    const store = useCharacterStore();
+    expect(store.currentLoad).toBe(0);
+    expect(store.capacity).toBe(10); // Stärke 5 × 2
+
+    store.addItem({
+      ...blankItem(),
+      name: "Fackeln",
+      weight: "Normal",
+      quantity: 2
+    });
+
+    expect(store.currentLoad).toBe(2);
+    expect(store.remainingLoad).toBe(8);
+  });
+
+  it("adds the Packesel bonus to the capacity", () => {
+    const store = useCharacterStore();
+    store.xp = 100;
+
+    store.learnTalent("Packesel");
+    store.confirmTalent("Packesel");
+
+    expect(store.capacity).toBe(12); // 10 + 2
   });
 });

@@ -43,7 +43,12 @@
       </div>
     </div>
     <div class="row">
-      <div class="col">Ausrüstung</div>
+      <div class="col">
+        <LoadSummary />
+        <ItemsComponent />
+      </div>
+    </div>
+    <div class="row">
       <div class="col">Verbrauchsgüter</div>
       <div class="col">Reittier</div>
     </div>
@@ -61,6 +66,8 @@ import AppearanceComponent from "@/components/AppearanceComponent.vue";
 import ArmorComponent from "@/components/ArmorComponent.vue";
 import AttributesComponent from "@/components/AttributesComponent.vue";
 import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue";
+import ItemsComponent from "@/components/ItemsComponent.vue";
+import LoadSummary from "@/components/LoadSummary.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";

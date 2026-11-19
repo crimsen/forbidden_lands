@@ -10,6 +10,8 @@ import {
 import type { Appearance, Attribute, AttributeName } from "@/model";
 import { initialWeapons, type Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
+import type { GearItem } from "@/model/items";
+import { carryCapacity, loadOf, packeselBonus } from "@/model/load";
 
 export const useCharacterStore = defineStore("character", () => {
   const name = ref("");
@@ -38,6 +40,7 @@ export const useCharacterStore = defineStore("character", () => {
     Körper: null,
     Schild: null
   });
+  const items = ref<GearItem[]>([]);
 
   const kinTalent = computed(() => kinTalentFor(kin.value));
 
@@ -118,6 +121,44 @@ export const useCharacterStore = defineStore("character", () => {
     armor.value[part] = null;
   };
 
+  const addItem = (item: GearItem) => {
+    items.value.push(item);
+  };
+
+  const updateItem = (index: number, item: GearItem) => {
+    items.value[index] = item;
+  };
+
+  const removeItem = (index: number) => {
+    items.value.splice(index, 1);
+  };
+
+  // Traglast: doppelte Stärke + Talent-Bonus, minus alles Getragene
+  const capacity = computed(() => {
+    const strength = attributes.value["Stärke"]?.value ?? 0;
+    const packesel =
+      talents.value.find(row => row.name === "Packesel")?.level ?? 0;
+    return carryCapacity(strength) + packeselBonus(packesel);
+  });
+
+  const currentLoad = computed(() => {
+    const weaponLoad = weapons.value.reduce(
+      (sum, weapon) => sum + loadOf(weapon.weight),
+      0
+    );
+    const armorLoad = Object.values(armor.value).reduce(
+      (sum, item) => sum + (item ? loadOf(item.weight) : 0),
+      0
+    );
+    const itemLoad = items.value.reduce(
+      (sum, item) => sum + loadOf(item.weight, item.quantity),
+      0
+    );
+    return weaponLoad + armorLoad + itemLoad;
+  });
+
+  const remainingLoad = computed(() => capacity.value - currentLoad.value);
+
   return {
     name,
     profession,
@@ -131,7 +172,11 @@ export const useCharacterStore = defineStore("character", () => {
     talents,
     weapons,
     armor,
+    items,
     kinTalent,
+    capacity,
+    currentLoad,
+    remainingLoad,
     confirmSkill,
     canRaiseTalent,
     learnTalent,
@@ -142,7 +187,10 @@ export const useCharacterStore = defineStore("character", () => {
     updateWeapon,
     removeWeapon,
     setArmor,
-    clearArmor
+    clearArmor,
+    addItem,
+    updateItem,
+    removeItem
   };
 });
 

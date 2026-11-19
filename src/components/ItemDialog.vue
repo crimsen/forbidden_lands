@@ -1,0 +1,84 @@
+<template>
+  <q-dialog v-model="open">
+    <q-card style="min-width: 360px; max-width: 92vw">
+      <q-card-section class="text-subtitle1">
+        {{ isNew ? "Neuer Gegenstand" : "Gegenstand bearbeiten" }}
+      </q-card-section>
+      <q-card-section class="q-gutter-y-sm">
+        <q-select
+          v-if="isNew"
+          v-model="templateName"
+          :options="templateOptions"
+          label="Vorlage wählen"
+          dense
+          outlined
+          clearable
+          @update:model-value="applyTemplate"
+        />
+        <q-input v-model="draft.name" label="Name" dense outlined />
+        <q-input
+          v-model.number="draft.quantity"
+          type="number"
+          min="1"
+          label="Menge"
+          dense
+          outlined
+        />
+        <q-select
+          v-model="draft.weight"
+          :options="weights"
+          label="Gewicht"
+          dense
+          outlined
+        />
+        <q-input
+          v-model="draft.description"
+          type="textarea"
+          autogrow
+          label="Beschreibung"
+          dense
+          outlined
+        />
+      </q-card-section>
+      <q-card-actions align="right">
+        <q-btn flat label="Abbrechen" v-close-popup />
+        <q-btn color="primary" label="Speichern" @click="save" />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from "vue";
+import { ITEMS, type GearItem } from "@/model/items";
+import type { GearWeight } from "@/model/weapons";
+
+const props = defineProps<{ item: GearItem; isNew: boolean }>();
+const emit = defineEmits<{ save: [GearItem] }>();
+
+const open = defineModel<boolean>({ required: true });
+
+const weights: GearWeight[] = ["Normal", "Leicht", "Schwer", "Winzig", "–"];
+const templateOptions = computed(() => ITEMS.map(item => item.name));
+
+const draft = reactive<GearItem>({ ...props.item });
+const templateName = ref<string>();
+
+watch(
+  () => props.item,
+  item => {
+    Object.assign(draft, item);
+    templateName.value = undefined;
+  }
+);
+
+const applyTemplate = (name?: string | null) => {
+  const template = ITEMS.find(item => item.name === name);
+  if (template) Object.assign(draft, template);
+};
+
+const save = () => {
+  emit("save", { ...draft });
+  open.value = false;
+};
+</script>
