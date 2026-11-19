@@ -64,14 +64,14 @@
 
 <script setup lang="ts">
 import { reactive, ref, watch } from "vue";
-import { WEAPONS, type Weapon, type WeaponWeight } from "@/model/weapons";
+import { WEAPONS, type GearWeight, type Weapon } from "@/model/weapons";
 
 const props = defineProps<{ weapon: Weapon; isNew: boolean }>();
 const emit = defineEmits<{ save: [Weapon] }>();
 
 const open = defineModel<boolean>({ required: true });
 
-const weights: WeaponWeight[] = ["Normal", "Leicht", "Schwer", "Winzig", "–"];
+const weights: GearWeight[] = ["Normal", "Leicht", "Schwer", "Winzig", "–"];
 const templateOptions = WEAPONS.map(weapon => weapon.name);
 
 const draft = reactive<Weapon>({ ...props.weapon });

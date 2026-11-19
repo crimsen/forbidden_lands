@@ -9,6 +9,7 @@ import {
 } from "@/model/talents";
 import type { Appearance, Attribute, AttributeName } from "@/model";
 import { initialWeapons, type Weapon } from "@/model/weapons";
+import type { ArmorItem, ArmorPart } from "@/model/armor";
 
 export const useCharacterStore = defineStore("character", () => {
   const name = ref("");
@@ -32,6 +33,11 @@ export const useCharacterStore = defineStore("character", () => {
   const advancedMode = ref(false);
   const talents = ref<TalentRow[]>([]);
   const weapons = ref<Weapon[]>(initialWeapons());
+  const armor = ref<Record<ArmorPart, ArmorItem | null>>({
+    Kopf: null,
+    Körper: null,
+    Schild: null
+  });
 
   const kinTalent = computed(() => kinTalentFor(kin.value));
 
@@ -104,6 +110,14 @@ export const useCharacterStore = defineStore("character", () => {
     weapons.value.splice(index, 1);
   };
 
+  const setArmor = (item: ArmorItem) => {
+    armor.value[item.part] = item;
+  };
+
+  const clearArmor = (part: ArmorPart) => {
+    armor.value[part] = null;
+  };
+
   return {
     name,
     profession,
@@ -116,6 +130,7 @@ export const useCharacterStore = defineStore("character", () => {
     advancedMode,
     talents,
     weapons,
+    armor,
     kinTalent,
     confirmSkill,
     canRaiseTalent,
@@ -125,7 +140,9 @@ export const useCharacterStore = defineStore("character", () => {
     removeTalent,
     addWeapon,
     updateWeapon,
-    removeWeapon
+    removeWeapon,
+    setArmor,
+    clearArmor
   };
 });
 

@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCharacterStore } from "./character";
 import { blankWeapon } from "@/model/weapons";
+import { ARMOR_ITEMS } from "@/model/armor";
 
 describe("character store", () => {
   beforeEach(() => {
@@ -143,5 +144,17 @@ describe("character store", () => {
     expect(
       store.weapons.find(weapon => weapon.name === "Testwaffe")
     ).toBeUndefined();
+  });
+
+  it("equips and clears armor slots", () => {
+    const store = useCharacterStore();
+    const helmet = ARMOR_ITEMS.find(item => item.part === "Kopf");
+    if (!helmet) throw new Error("Kopf-Rüstung fehlt");
+
+    store.setArmor(helmet);
+    expect(store.armor.Kopf?.name).toBe(helmet.name);
+
+    store.clearArmor("Kopf");
+    expect(store.armor.Kopf).toBeNull();
   });
 });

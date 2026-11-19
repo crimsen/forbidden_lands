@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { weaponWeight } from "./weapons";
+import { gearWeight, weaponWeight } from "./weapons";
+
+describe("gearWeight", () => {
+  it("derives the weight from the properties", () => {
+    expect(gearWeight("Leicht")).toBe("Leicht");
+    expect(gearWeight("Schwerer Gegenstand")).toBe("Schwer");
+    expect(gearWeight("Winzig")).toBe("Winzig");
+    expect(gearWeight("–")).toBe("Normal");
+  });
+});
 
 describe("weaponWeight", () => {
   it("derives the weight from the properties", () => {

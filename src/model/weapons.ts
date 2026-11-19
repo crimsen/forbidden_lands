@@ -1,4 +1,4 @@
-export type WeaponWeight = "Normal" | "Leicht" | "Schwer" | "Winzig" | "–";
+export type GearWeight = "Normal" | "Leicht" | "Schwer" | "Winzig" | "–";
 
 export interface Weapon {
   name: string;
@@ -7,22 +7,22 @@ export interface Weapon {
   damage: number;
   range: string; // "Arm" | "Nah" | "Kurz" | "Weit"
   properties: string; // Freitext, z. B. "Leicht, Stich"
-  weight: WeaponWeight;
+  weight: GearWeight;
   price: number | null; // Silber, wird nicht angezeigt
   notes: string;
 }
 
-/** Gewicht aus den Eigenschaften ableiten; Unbewaffnet ist der Sonderfall. */
-export const weaponWeight = (
-  name: string,
-  properties: string
-): WeaponWeight => {
-  if (name === "Unbewaffnet") return "–";
+/** Gewicht aus den Eigenschaften ableiten. */
+export const gearWeight = (properties: string): GearWeight => {
   if (properties.includes("Schwer")) return "Schwer";
   if (properties.includes("Leicht")) return "Leicht";
   if (properties.includes("Winzig")) return "Winzig";
   return "Normal";
 };
+
+/** Gewicht einer Waffe; Unbewaffnet ist der Sonderfall. */
+export const weaponWeight = (name: string, properties: string): GearWeight =>
+  name === "Unbewaffnet" ? "–" : gearWeight(properties);
 
 export const blankWeapon = (): Weapon => ({
   name: "Neue Waffe",
