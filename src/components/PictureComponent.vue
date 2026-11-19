@@ -1,10 +1,20 @@
 <template>
-  <q-img :img-src="store.picture" ratio="1" class="bg-grey-3 rounded-borders">
-    <template #error>
-      <div class="absolute-full flex flex-center text-grey-6">Kein Bild</div>
-    </template>
-  </q-img>
-  <q-file v-if="editing" v-model="file" label="Bild wählen" accept="image/*" dense outlined class="q-mt-sm" />
+  <div class="sheet-portrait">
+    <q-img :src="store.picture" ratio="1" class="bg-grey-3 rounded-borders">
+      <template #error>
+        <div class="absolute-full flex flex-center text-grey-6">Kein Bild</div>
+      </template>
+    </q-img>
+    <q-file
+      v-if="editing"
+      v-model="file"
+      label="Bild wählen"
+      accept="image/*"
+      dense
+      outlined
+      class="q-mt-sm"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">

@@ -13,7 +13,7 @@
       />
     </header>
 
-    <div class="sheet-grid">
+    <div class="sheet-top">
       <section class="sheet-panel">
         <div class="text-subtitle1">Attribute</div>
         <AttributesComponent :editing="isEditing" />
@@ -27,7 +27,9 @@
       <section class="sheet-panel">
         <AppearanceComponent :editing="isEditing" />
       </section>
+    </div>
 
+    <div class="sheet-grid">
       <section class="sheet-panel">
         <SkillsComponent :editing="isEditing" />
       </section>

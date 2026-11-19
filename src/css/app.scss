@@ -49,8 +49,27 @@ body {
   align-items: start;
 }
 
+// Obere Zeile: Attribute | Bild (fest) | Beschreibung
+.sheet-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+
+.sheet-portrait {
+  max-width: 220px;
+  width: 100%;
+  margin: 0 auto;
+}
+
 @media (max-width: 900px) {
   .sheet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet-top {
     grid-template-columns: minmax(0, 1fr);
   }
 }
