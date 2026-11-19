@@ -11,7 +11,7 @@ import {
   type SpellDiscipline
 } from "./spells";
 import { SKILLS, type SkillAttribute } from "./skill";
-import { KIN_OPTIONS, PROFESSION_OPTIONS } from "./index";
+import { ATTRIBUTES, KIN_OPTIONS, PROFESSION_OPTIONS } from "./index";
 
 /** Fertigkeitsvorlage: nur Name und Attribut, der Wert gehört zum Charakter. */
 export interface SkillTemplate {
@@ -21,6 +21,7 @@ export interface SkillTemplate {
 
 /** Alle Stammdaten (Regelwerk) an einer Stelle: reine Daten, keine Regeln. */
 export interface Ruleset {
+  attributes: string[];
   weapons: Weapon[];
   armor: ArmorItem[];
   items: GearItem[];
@@ -36,6 +37,7 @@ export interface Ruleset {
 
 /** Stammdaten aus den TS-Katalogen — einmaliger Seed für eine leere Datenbank. */
 export const seedRuleset = (): Ruleset => ({
+  attributes: [...ATTRIBUTES],
   weapons: WEAPONS.map(weapon => ({ ...weapon })),
   armor: ARMOR_ITEMS.map(item => ({ ...item })),
   items: ITEMS.map(item => ({ ...item })),

@@ -9,6 +9,14 @@ export interface Attribute {
   health: number;
 }
 
+/** Attributnamen. Bewusst ohne Startwerte — Attribute beginnen bei 0. */
+export const ATTRIBUTES: string[] = [
+  "Stärke",
+  "Geschicklichkeit",
+  "Verstand",
+  "Empathie"
+];
+
 export interface Appearance {
   face: string;
   body: string;

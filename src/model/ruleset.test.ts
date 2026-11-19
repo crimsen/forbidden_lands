@@ -11,6 +11,7 @@ describe("seedRuleset", () => {
     expect(ruleset.talents.length).toBeGreaterThan(0);
     expect(ruleset.spells.length).toBeGreaterThan(0);
     expect(ruleset.skills.length).toBeGreaterThan(0);
+    expect(ruleset.attributes).toContain("Stärke");
     expect(ruleset.consumables).toContain("Nahrung");
     expect(ruleset.kinOptions).toContain("Menschen");
     expect(ruleset.professionOptions).toContain("Kämpfer");
