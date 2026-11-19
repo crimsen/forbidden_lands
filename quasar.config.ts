@@ -86,6 +86,7 @@ export default defineConfig(ctx => {
     devServer: {
       // vueDevtools: true,
       // https: true,
+      port: 9000,
       open: false // opens browser window automatically
     },
 
