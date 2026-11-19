@@ -49,10 +49,16 @@ export const seedRuleset = (): Ruleset => ({
   professionOptions: [...PROFESSION_OPTIONS]
 });
 
+/** Eine Regelwerk-Revision: ID plus die Stammdaten selbst. */
+export interface RulesetRevision {
+  id: string;
+  ruleset: Ruleset;
+}
+
 /** Speicher für Stammdaten (Revisionen wie beim Charakter). */
 export interface RulesetRepository {
-  /** Neuestes Regelwerk oder null, wenn noch keines gespeichert wurde. */
-  load(): Promise<Ruleset | null>;
+  /** Neueste Regelwerk-Revision oder null, wenn noch keine gespeichert wurde. */
+  load(): Promise<RulesetRevision | null>;
   /** Schreibt ein Regelwerk als neue Revision und liefert deren ID. */
   append(ruleset: Ruleset): Promise<string>;
 }

@@ -112,11 +112,13 @@ export const createSqliteRulesetRepository = (
   deviceId: string
 ): RulesetRepository => ({
   async load() {
-    const rows = await db.select<{ payload: string }[]>(
-      "SELECT payload FROM ruleset_revision ORDER BY seq DESC LIMIT 1"
+    const rows = await db.select<{ id: string; payload: string }[]>(
+      "SELECT id, payload FROM ruleset_revision ORDER BY seq DESC LIMIT 1"
     );
     const row = rows[0];
-    return row ? (JSON.parse(row.payload) as Ruleset) : null;
+    return row
+      ? { id: row.id, ruleset: JSON.parse(row.payload) as Ruleset }
+      : null;
   },
   async append(ruleset) {
     const seq = await nextSeq(db, "ruleset_revision");

@@ -41,12 +41,14 @@ describe("memory repositories", () => {
     expect((await repo.load("c1"))?.name).toBe("A");
   });
 
-  it("ruleset repository returns the latest ruleset", async () => {
+  it("ruleset repository returns the latest ruleset with its revision id", async () => {
     const repo = createMemoryRulesetRepository();
     expect(await repo.load()).toBeNull();
 
-    await repo.append(seedRuleset());
+    const id = await repo.append(seedRuleset());
 
-    expect((await repo.load())?.weapons.length).toBeGreaterThan(0);
+    const stored = await repo.load();
+    expect(stored?.id).toBe(id);
+    expect(stored?.ruleset.weapons.length).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,5 @@
 import type { CharacterRepository, CharacterState } from "@/model/character";
-import type { Ruleset, RulesetRepository } from "@/model/ruleset";
+import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
 
 /** Tiefe Kopie über JSON — entspricht dem, was die SQLite-Spalte speichert. */
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -19,14 +19,15 @@ export const createMemoryCharacterRepository = (): CharacterRepository => {
 };
 
 export const createMemoryRulesetRepository = (): RulesetRepository => {
-  const revisions: Ruleset[] = [];
+  const revisions: RulesetRevision[] = [];
   return {
     async load() {
       return revisions.at(-1) ?? null;
     },
     async append(ruleset) {
-      revisions.push(clone(ruleset));
-      return `rev-${revisions.length}`;
+      const id = `rev-${revisions.length + 1}`;
+      revisions.push({ id, ruleset: clone(ruleset) });
+      return id;
     }
   };
 };

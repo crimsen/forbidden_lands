@@ -17,12 +17,16 @@ export default defineBoot(async () => {
 
   // Stammdaten: aus der Datenbank laden oder einmalig aus dem TS-Seed anlegen.
   const rulesets = createSqliteRulesetRepository(db, deviceId);
-  const storedRuleset = await rulesets.load();
-  const ruleset = storedRuleset ?? seedRuleset();
-  if (!storedRuleset) await rulesets.append(ruleset);
+  const stored = await rulesets.load();
+  const ruleset = stored?.ruleset ?? seedRuleset();
+  const rulesetRevisionId = stored?.id ?? (await rulesets.append(ruleset));
   useCatalogStore().hydrate(ruleset);
 
   // Charakter erst danach: die Startwerte kommen aus dem geladenen Regelwerk.
-  const characters = createSqliteCharacterRepository(db, deviceId, null);
+  const characters = createSqliteCharacterRepository(
+    db,
+    deviceId,
+    rulesetRevisionId
+  );
   await hydrateCharacter(useCharacterStore(), characters, characterId);
 });
