@@ -184,4 +184,55 @@ describe("character store", () => {
 
     expect(store.capacity).toBe(12); // 10 + 2
   });
+
+  it("counts a consumable as one carried item while it has a die", () => {
+    const store = useCharacterStore();
+
+    store.addConsumableUnit("Nahrung");
+    expect(store.currentLoad).toBe(1);
+
+    store.useConsumable("Nahrung"); // W6 → aufgebraucht
+    expect(store.currentLoad).toBe(0);
+  });
+
+  it("manages willpower points", () => {
+    const store = useCharacterStore();
+
+    store.gainWillpower(3);
+    expect(store.willpower).toBe(3);
+
+    store.spendWillpower(1);
+    expect(store.willpower).toBe(2);
+
+    store.spendWillpower(5);
+    expect(store.willpower).toBe(0);
+  });
+
+  it("adds and removes spells in the spellbook without duplicates", () => {
+    const store = useCharacterStore();
+
+    store.addToSpellbook("Magie entdecken");
+    store.addToSpellbook("Magie entdecken");
+    expect(store.spellbook).toEqual(["Magie entdecken"]);
+
+    store.removeFromSpellbook("Magie entdecken");
+    expect(store.spellbook).toEqual([]);
+  });
+
+  it("shows spells only up to the magic talent rank", () => {
+    const store = useCharacterStore();
+    expect(store.castableSpells.length).toBe(0);
+
+    store.profession = "Druide";
+    store.xp = 100;
+    store.learnTalent("Weg der Heilung");
+    store.confirmTalent("Weg der Heilung"); // Stufe 1
+
+    expect(
+      store.castableSpells.some(spell => spell.name === "Seelenheilung")
+    ).toBe(true);
+    expect(
+      store.castableSpells.some(spell => spell.name === "Wiederbelebung")
+    ).toBe(false);
+  });
 });

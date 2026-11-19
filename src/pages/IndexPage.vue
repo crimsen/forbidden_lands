@@ -49,13 +49,23 @@
       </div>
     </div>
     <div class="row">
-      <div class="col">Verbrauchsgüter</div>
+      <div class="col">
+        <ConsumablesComponent />
+      </div>
       <div class="col">Reittier</div>
     </div>
     <div class="row">
+      <div class="col">
+        <SpellsComponent />
+      </div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <SpellbookComponent />
+      </div>
+    </div>
+    <div class="row">
       <div class="col">Notizen</div>
-      <div class="col">Zauber</div>
-      <div class="col">Zauberbuch</div>
     </div>
   </q-page>
 </template>
@@ -66,10 +76,13 @@ import AppearanceComponent from "@/components/AppearanceComponent.vue";
 import ArmorComponent from "@/components/ArmorComponent.vue";
 import AttributesComponent from "@/components/AttributesComponent.vue";
 import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue";
+import ConsumablesComponent from "@/components/ConsumablesComponent.vue";
 import ItemsComponent from "@/components/ItemsComponent.vue";
 import LoadSummary from "@/components/LoadSummary.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
+import SpellbookComponent from "@/components/SpellbookComponent.vue";
+import SpellsComponent from "@/components/SpellsComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";
 import WeaponsComponent from "@/components/WeaponsComponent.vue";
 

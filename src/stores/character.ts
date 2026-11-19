@@ -12,6 +12,13 @@ import { initialWeapons, type Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
 import { carryCapacity, loadOf, packeselBonus } from "@/model/load";
+import {
+  CONSUMABLE_TYPES,
+  downgradeDie,
+  upgradeDie,
+  type Consumable
+} from "@/model/consumables";
+import { availableSpells, DISCIPLINE_TALENT } from "@/model/spells";
 
 export const useCharacterStore = defineStore("character", () => {
   const name = ref("");
@@ -41,8 +48,26 @@ export const useCharacterStore = defineStore("character", () => {
     Schild: null
   });
   const items = ref<GearItem[]>([]);
+  const consumables = ref<Consumable[]>(
+    CONSUMABLE_TYPES.map(name => ({ name, die: null }))
+  );
+  const willpower = ref(0);
+  const spellbook = ref<string[]>([]);
 
   const kinTalent = computed(() => kinTalentFor(kin.value));
+
+  const MAGIC_TALENT_NAMES = Object.values(DISCIPLINE_TALENT);
+
+  const magicRanks = computed(() => {
+    const ranks: Record<string, number> = {};
+    for (const talentName of MAGIC_TALENT_NAMES) {
+      ranks[talentName] =
+        talents.value.find(row => row.name === talentName)?.level ?? 0;
+    }
+    return ranks;
+  });
+
+  const castableSpells = computed(() => availableSpells(magicRanks.value));
 
   // EP-Abzug und Übernahme an einer Stelle
   const confirmSkill = (skillName: string) => {
@@ -133,6 +158,36 @@ export const useCharacterStore = defineStore("character", () => {
     items.value.splice(index, 1);
   };
 
+  const addConsumableUnit = (consumableName: string) => {
+    const consumable = consumables.value.find(
+      row => row.name === consumableName
+    );
+    if (consumable) consumable.die = upgradeDie(consumable.die);
+  };
+
+  const useConsumable = (consumableName: string) => {
+    const consumable = consumables.value.find(
+      row => row.name === consumableName
+    );
+    if (consumable) consumable.die = downgradeDie(consumable.die);
+  };
+
+  const gainWillpower = (amount = 1) => {
+    willpower.value += amount;
+  };
+
+  const spendWillpower = (amount = 1) => {
+    willpower.value = Math.max(0, willpower.value - amount);
+  };
+
+  const addToSpellbook = (spellName: string) => {
+    if (!spellbook.value.includes(spellName)) spellbook.value.push(spellName);
+  };
+
+  const removeFromSpellbook = (spellName: string) => {
+    spellbook.value = spellbook.value.filter(name => name !== spellName);
+  };
+
   // Traglast: doppelte Stärke + Talent-Bonus, minus alles Getragene
   const capacity = computed(() => {
     const strength = attributes.value["Stärke"]?.value ?? 0;
@@ -154,7 +209,10 @@ export const useCharacterStore = defineStore("character", () => {
       (sum, item) => sum + loadOf(item.weight, item.quantity),
       0
     );
-    return weaponLoad + armorLoad + itemLoad;
+    const consumableLoad = consumables.value.filter(
+      consumable => consumable.die !== null
+    ).length;
+    return weaponLoad + armorLoad + itemLoad + consumableLoad;
   });
 
   const remainingLoad = computed(() => capacity.value - currentLoad.value);
@@ -173,7 +231,12 @@ export const useCharacterStore = defineStore("character", () => {
     weapons,
     armor,
     items,
+    consumables,
+    willpower,
+    spellbook,
     kinTalent,
+    magicRanks,
+    castableSpells,
     capacity,
     currentLoad,
     remainingLoad,
@@ -190,7 +253,13 @@ export const useCharacterStore = defineStore("character", () => {
     clearArmor,
     addItem,
     updateItem,
-    removeItem
+    removeItem,
+    addConsumableUnit,
+    useConsumable,
+    gainWillpower,
+    spendWillpower,
+    addToSpellbook,
+    removeFromSpellbook
   };
 });
 
