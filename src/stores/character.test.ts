@@ -10,6 +10,20 @@ describe("character store", () => {
     setActivePinia(createPinia());
   });
 
+  it("takes the attribute names from the catalog and starts them at 0", () => {
+    const store = useCharacterStore();
+
+    expect(Object.keys(store.attributes)).toEqual([
+      "Stärke",
+      "Geschicklichkeit",
+      "Verstand",
+      "Empathie"
+    ]);
+    expect(Object.values(store.attributes).every(row => row.value === 0)).toBe(
+      true
+    );
+  });
+
   it("confirmSkill deducts the cumulative cost and applies the draft", () => {
     const store = useCharacterStore();
     const skill = store.skills.find(row => row.name === "Kraft");
@@ -225,6 +239,7 @@ describe("character store", () => {
 
   it("sums the load of carried gear", () => {
     const store = useCharacterStore();
+    store.attributes["Stärke"]!.value = 5;
     expect(store.currentLoad).toBe(0);
     expect(store.capacity).toBe(10); // Stärke 5 × 2
 
@@ -241,6 +256,7 @@ describe("character store", () => {
 
   it("adds the Packesel bonus to the capacity", () => {
     const store = useCharacterStore();
+    store.attributes["Stärke"]!.value = 5;
     store.xp = 100;
 
     store.learnTalent("Packesel");

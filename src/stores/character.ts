@@ -2,7 +2,7 @@ import { defineStore, acceptHMRUpdate } from "pinia";
 import { computed, ref } from "vue";
 import { skillRaiseTotal, type SkillRow } from "@/model/skill";
 import { talentRaiseTotal, type TalentRow } from "@/model/talents";
-import type { Appearance, Attribute, AttributeName } from "@/model";
+import type { Appearance, Attribute } from "@/model";
 import type { Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
@@ -32,12 +32,12 @@ export const useCharacterStore = defineStore("character", () => {
   const profession = ref("");
   const kin = ref("");
 
-  const attributes = ref<Record<AttributeName, Attribute>>({
-    Stärke: { value: 5, health: 0 },
-    Geschicklichkeit: { value: 4, health: 0 },
-    Verstand: { value: 2, health: 0 },
-    Empathie: { value: 3, health: 0 }
-  });
+  // Startwerte kommen aus dem Regelwerk; Attribute beginnen bei 0.
+  const attributes = ref<Record<string, Attribute>>(
+    Object.fromEntries(
+      catalog.attributes.map(name => [name, { value: 0, health: 0 }] as const)
+    )
+  );
 
   const appearance = ref<Appearance>({ face: "", body: "", clothing: "" });
   const picture = ref<string>();

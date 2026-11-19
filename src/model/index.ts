@@ -1,9 +1,3 @@
-export type AttributeName =
-  | "Stärke"
-  | "Geschicklichkeit"
-  | "Verstand"
-  | "Empathie";
-
 export interface Attribute {
   value: number;
   health: number;

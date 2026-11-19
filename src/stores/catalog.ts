@@ -13,6 +13,7 @@ import { initialWeapons } from "@/model/weapons";
 export const useCatalogStore = defineStore("catalog", () => {
   const ruleset = ref<Ruleset>(seedRuleset());
 
+  const attributes = computed(() => ruleset.value.attributes);
   const weapons = computed(() => ruleset.value.weapons);
   const armor = computed(() => ruleset.value.armor);
   const items = computed(() => ruleset.value.items);
@@ -43,6 +44,7 @@ export const useCatalogStore = defineStore("catalog", () => {
 
   return {
     ruleset,
+    attributes,
     weapons,
     armor,
     items,

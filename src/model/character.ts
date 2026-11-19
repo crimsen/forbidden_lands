@@ -1,4 +1,4 @@
-import type { Appearance, Attribute, AttributeName } from "./index";
+import type { Appearance, Attribute } from "./index";
 import type { SkillRow } from "./skill";
 import type { TalentRow } from "./talents";
 import type { GearSet, MountState } from "./gear";
@@ -14,7 +14,7 @@ export interface CharacterState {
   name: string;
   profession: string;
   kin: string;
-  attributes: Record<AttributeName, Attribute>;
+  attributes: Record<string, Attribute>;
   appearance: Appearance;
   picture: string | undefined;
   skills: SkillRow[];

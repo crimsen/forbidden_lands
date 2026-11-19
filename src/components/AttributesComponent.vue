@@ -1,10 +1,11 @@
 <template>
-  <div v-for="(_, key) in store.attributes" :key="key" class="row">
-    <div class="col">{{ key }}</div>
+  <div v-for="(attribute, name) in store.attributes" :key="name" class="row">
+    <div class="col">{{ name }}</div>
     <AttributeComponent
-      v-model="store.attributes[key]"
+      :model-value="attribute"
       :editing="editing"
       class="col-8"
+      @update:model-value="store.attributes[name] = $event"
     />
   </div>
 </template>

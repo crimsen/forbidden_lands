@@ -1,6 +1,4 @@
-import type { AttributeName } from "./index";
-
-export type SkillAttribute = AttributeName;
+export type SkillAttribute = string;
 
 export interface Skill {
   name: string;

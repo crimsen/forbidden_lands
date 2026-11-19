@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from "vue";
+import { computed, watch } from "vue";
 import SkillComponent from "./SkillComponent.vue";
 import {
   skillRaiseTotal,
@@ -41,17 +41,14 @@ import {
   type SkillRow
 } from "@/model/skill";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 const props = defineProps<{ editing: boolean }>();
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 
-const attributes: SkillAttribute[] = [
-  "Stärke",
-  "Geschicklichkeit",
-  "Verstand",
-  "Empathie"
-];
+const attributes = computed(() => catalog.attributes);
 
 const rowsByAttribute = (attribute: SkillAttribute) =>
   store.skills.filter(row => row.attribute === attribute);
