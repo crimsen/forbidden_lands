@@ -104,18 +104,19 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import TalentComponent from "./TalentComponent.vue";
-import { learnableTalents } from "@/model/talents";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 defineProps<{ editing: boolean }>();
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 const dialog = ref(false);
 
 const options = computed(() =>
-  learnableTalents(store.profession, store.advancedMode).filter(
-    talent => !store.talents.some(row => row.name === talent.name)
-  )
+  catalog
+    .learnableTalents(store.profession, store.advancedMode)
+    .filter(talent => !store.talents.some(row => row.name === talent.name))
 );
 
 const learn = (name: string, hasTeacher: boolean) => {

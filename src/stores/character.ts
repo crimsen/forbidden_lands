@@ -1,24 +1,17 @@
 import { defineStore, acceptHMRUpdate } from "pinia";
 import { computed, ref } from "vue";
-import { SKILLS, skillRaiseTotal, type SkillRow } from "@/model/skill";
-import {
-  findTalent,
-  kinTalentFor,
-  talentRaiseTotal,
-  type TalentRow
-} from "@/model/talents";
+import { skillRaiseTotal, type SkillRow } from "@/model/skill";
+import { talentRaiseTotal, type TalentRow } from "@/model/talents";
 import type { Appearance, Attribute, AttributeName } from "@/model";
-import { initialWeapons, type Weapon } from "@/model/weapons";
+import type { Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
 import {
-  FIXED_CONSUMABLES,
   consumableForItem,
   downgradeDie,
   upgradeDie,
   type Consumable
 } from "@/model/consumables";
-import { ANIMALS, findAnimal } from "@/model/animals";
 import {
   createEntry,
   emptyGearSet,
@@ -29,9 +22,12 @@ import {
   type MountState
 } from "@/model/gear";
 import { carryCapacity, packeselBonus } from "@/model/load";
-import { availableSpells, DISCIPLINE_TALENT } from "@/model/spells";
+import { DISCIPLINE_TALENT } from "@/model/spells";
+import { useCatalogStore } from "@/stores/catalog";
 
 export const useCharacterStore = defineStore("character", () => {
+  const catalog = useCatalogStore();
+
   const name = ref("");
   const profession = ref("");
   const kin = ref("");
@@ -46,7 +42,12 @@ export const useCharacterStore = defineStore("character", () => {
   const appearance = ref<Appearance>({ face: "", body: "", clothing: "" });
   const picture = ref<string>();
   const skills = ref<SkillRow[]>(
-    SKILLS.map(skill => ({ ...skill, draft: skill.value }))
+    catalog.skills.map(({ name, attribute }) => ({
+      name,
+      attribute,
+      value: 0,
+      draft: 0
+    }))
   );
   const xp = ref(0);
 
@@ -55,9 +56,9 @@ export const useCharacterStore = defineStore("character", () => {
 
   // Alles Getragene des Charakters: Waffen, Rüstung, Verbrauchsgüter, Ausrüstung
   const characterGear = ref<GearSet>({
-    weapons: initialWeapons().map(weapon => createEntry(weapon)),
+    weapons: catalog.initialWeapons().map(weapon => createEntry(weapon)),
     armor: [],
-    consumables: FIXED_CONSUMABLES.map(consumableName =>
+    consumables: catalog.consumables.map(consumableName =>
       createEntry<Consumable>({ name: consumableName, die: null })
     ),
     items: []
@@ -69,7 +70,7 @@ export const useCharacterStore = defineStore("character", () => {
   const notes = ref("");
   const money = ref({ gold: 0, silver: 0, copper: 0 });
 
-  const kinTalent = computed(() => kinTalentFor(kin.value));
+  const kinTalent = computed(() => catalog.kinTalentFor(kin.value));
 
   const MAGIC_TALENT_NAMES = Object.values(DISCIPLINE_TALENT);
 
@@ -82,7 +83,9 @@ export const useCharacterStore = defineStore("character", () => {
     return ranks;
   });
 
-  const castableSpells = computed(() => availableSpells(magicRanks.value));
+  const castableSpells = computed(() =>
+    catalog.availableSpells(magicRanks.value)
+  );
 
   // EP-Abzug und Übernahme an einer Stelle
   const confirmSkill = (skillName: string) => {
@@ -97,7 +100,7 @@ export const useCharacterStore = defineStore("character", () => {
 
   // Voraussetzungen: Beruf (inkl. Advanced), Volk, Stufe nicht überspringen
   const canRaiseTalent = (talentName: string, targetLevel: number) => {
-    const talent = findTalent(talentName);
+    const talent = catalog.findTalent(talentName);
     if (!talent || talent.category === "kin") return false;
     if (targetLevel < 1 || targetLevel > talent.levels.length) return false;
     if (
@@ -119,7 +122,7 @@ export const useCharacterStore = defineStore("character", () => {
 
   const confirmTalent = (talentName: string) => {
     const row = talentRow(talentName);
-    const talent = findTalent(talentName);
+    const talent = catalog.findTalent(talentName);
     if (!row || !talent) return;
     if (!canRaiseTalent(talentName, row.draft)) return;
     const factor = talent.magical && !row.hasTeacher ? 3 : 1;
@@ -299,7 +302,7 @@ export const useCharacterStore = defineStore("character", () => {
     mounts.value.push({
       id: crypto.randomUUID(),
       name: "",
-      animalName: ANIMALS[0]?.name ?? "",
+      animalName: catalog.animals[0]?.name ?? "",
       gear: emptyGearSet()
     });
   };
@@ -321,7 +324,7 @@ export const useCharacterStore = defineStore("character", () => {
   const mountLoad = (mount: MountState) => gearSetLoad(mount.gear);
 
   const mountCapacity = (mount: MountState) =>
-    carryCapacity(findAnimal(mount.animalName)?.strength ?? 0);
+    carryCapacity(catalog.findAnimal(mount.animalName)?.strength ?? 0);
 
   // --- Ressourcen ---------------------------------------------------------
 

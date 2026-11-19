@@ -60,9 +60,10 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
-import { ITEMS, type GearItem } from "@/model/items";
+import type { GearItem } from "@/model/items";
 import type { CarrierOption } from "@/model/gear";
 import type { GearWeight } from "@/model/weapons";
+import { useCatalogStore } from "@/stores/catalog";
 
 const props = defineProps<{
   item: GearItem;
@@ -73,8 +74,10 @@ const emit = defineEmits<{ save: [GearItem, string] }>();
 
 const open = defineModel<boolean>({ required: true });
 
+const catalog = useCatalogStore();
+
 const weights: GearWeight[] = ["Normal", "Leicht", "Schwer", "Winzig", "–"];
-const templateOptions = computed(() => ITEMS.map(item => item.name));
+const templateOptions = computed(() => catalog.items.map(item => item.name));
 
 const draft = reactive<GearItem>({ ...props.item });
 const templateName = ref<string>();
@@ -90,7 +93,7 @@ watch(
 );
 
 const applyTemplate = (name?: string | null) => {
-  const template = ITEMS.find(item => item.name === name);
+  const template = catalog.items.find(item => item.name === name);
   if (template) Object.assign(draft, template);
 };
 

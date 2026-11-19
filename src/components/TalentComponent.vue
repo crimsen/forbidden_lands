@@ -95,17 +95,19 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { findTalent, talentRaiseTotal } from "@/model/talents";
+import { talentRaiseTotal } from "@/model/talents";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 const props = defineProps<{ talentName: string; editing: boolean }>();
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 
 const row = computed(() =>
   store.talents.find(candidate => candidate.name === props.talentName)
 );
-const talent = computed(() => findTalent(props.talentName));
+const talent = computed(() => catalog.findTalent(props.talentName));
 
 const magicFactor = computed(() =>
   talent.value?.magical && !row.value?.hasTeacher ? 3 : 1

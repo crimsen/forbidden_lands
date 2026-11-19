@@ -51,17 +51,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
 import {
   disciplineRank,
-  SPELL_DISCIPLINES,
   type Spell,
   type SpellDiscipline
 } from "@/model/spells";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 
-const disciplines = SPELL_DISCIPLINES;
+const disciplines = computed(() => catalog.spellDisciplines);
 
 const spellsOf = (discipline: SpellDiscipline) =>
   store.castableSpells.filter(spell => spell.discipline === discipline);

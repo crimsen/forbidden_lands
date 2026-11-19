@@ -1247,14 +1247,19 @@ export const TALENTS: Talent[] = [
   ...GENERAL_TALENTS
 ];
 
-export const findTalent = (name: string) => TALENTS.find(t => t.name === name);
+export const findTalent = (talents: Talent[], name: string) =>
+  talents.find(t => t.name === name);
 
-export const kinTalentFor = (kin: string) =>
-  TALENTS.find(t => t.category === "kin" && t.requirement === kin);
+export const kinTalentFor = (talents: Talent[], kin: string) =>
+  talents.find(t => t.category === "kin" && t.requirement === kin);
 
 /** Lernbare Talente (ohne Volkstalente): allgemein + passende Berufstalente. */
-export const learnableTalents = (profession: string, advanced: boolean) =>
-  TALENTS.filter(
+export const learnableTalents = (
+  talents: Talent[],
+  profession: string,
+  advanced: boolean
+) =>
+  talents.filter(
     t =>
       t.category === "general" ||
       (t.category === "profession" &&

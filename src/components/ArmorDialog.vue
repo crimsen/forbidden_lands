@@ -56,8 +56,9 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
-import { ARMOR_ITEMS, type ArmorItem, type ArmorPart } from "@/model/armor";
+import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearWeight } from "@/model/weapons";
+import { useCatalogStore } from "@/stores/catalog";
 
 const props = defineProps<{
   part: ArmorPart;
@@ -68,6 +69,8 @@ const emit = defineEmits<{ save: [ArmorItem] }>();
 
 const open = defineModel<boolean>({ required: true });
 
+const catalog = useCatalogStore();
+
 const weights: GearWeight[] = ["Normal", "Leicht", "Schwer", "Winzig", "–"];
 const label = computed(() =>
   props.part === "Schild" ? "Schild" : `Rüstung ${props.part}`
@@ -76,7 +79,7 @@ const ratingLabel = computed(() =>
   props.part === "Schild" ? "Bonus" : "Rüstungsschutz"
 );
 const templateOptions = computed(() =>
-  ARMOR_ITEMS.filter(item => item.part === props.part).map(item => item.name)
+  catalog.armor.filter(item => item.part === props.part).map(item => item.name)
 );
 
 const draft = reactive<ArmorItem>({ ...props.item });
@@ -91,7 +94,7 @@ watch(
 );
 
 const applyTemplate = (name?: string | null) => {
-  const template = ARMOR_ITEMS.find(item => item.name === name);
+  const template = catalog.armor.find(item => item.name === name);
   if (template) Object.assign(draft, template);
 };
 

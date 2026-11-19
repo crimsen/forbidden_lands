@@ -48,16 +48,17 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { FIXED_CONSUMABLES } from "@/model/consumables";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 
 // Nahrung/Wasser immer, andere nur wenn vorhanden
 const visibleConsumables = computed(() =>
   store.characterGear.consumables.filter(
     entry =>
-      FIXED_CONSUMABLES.includes(entry.data.name) || entry.data.die !== null
+      catalog.consumables.includes(entry.data.name) || entry.data.die !== null
   )
 );
 </script>

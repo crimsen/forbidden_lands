@@ -468,8 +468,8 @@ export const SPELLS: Spell[] = [
   )
 ];
 
-export const findSpell = (name: string) =>
-  SPELLS.find(spell => spell.name === name);
+export const findSpell = (spells: Spell[], name: string) =>
+  spells.find(spell => spell.name === name);
 
 /** Rang, den der Charakter in der Disziplin hat (Allgemein: höchstes Magietalent). */
 export const disciplineRank = (
@@ -483,7 +483,10 @@ export const disciplineRank = (
 };
 
 /** Alle Zauber, deren Rang höchstens dem Rang des passenden Magietalents entspricht. */
-export const availableSpells = (talentRanks: Record<string, number>): Spell[] =>
-  SPELLS.filter(
+export const availableSpells = (
+  spells: Spell[],
+  talentRanks: Record<string, number>
+): Spell[] =>
+  spells.filter(
     spell => spell.rank <= disciplineRank(spell.discipline, talentRanks)
   );

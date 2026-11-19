@@ -126,15 +126,16 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { QTableColumn } from "quasar";
-import { ANIMALS, findAnimal } from "@/model/animals";
 import { listGear, type CarrierOption, type MountState } from "@/model/gear";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 defineProps<{ editing: boolean }>();
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 
-const animalNames = ANIMALS.map(animal => animal.name);
+const animalNames = computed(() => catalog.animals.map(animal => animal.name));
 
 const carriers = computed<CarrierOption[]>(() => [
   { label: "Charakter", value: "character" },
@@ -145,7 +146,7 @@ const carriers = computed<CarrierOption[]>(() => [
 ]);
 
 const statsFor = (mount: MountState) => {
-  const animal = findAnimal(mount.animalName);
+  const animal = catalog.findAnimal(mount.animalName);
   if (!animal) return "";
   return `Stärke ${animal.strength} · Geschicklichkeit ${animal.agility} · Bewegung ${animal.movement} · ${animal.skills} · Angriff ${animal.attack} (${animal.damage})`;
 };

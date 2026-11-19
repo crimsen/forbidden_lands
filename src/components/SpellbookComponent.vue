@@ -38,10 +38,11 @@
 </template>
 
 <script setup lang="ts">
-import { findSpell } from "@/model/spells";
 import { useCharacterStore } from "@/stores/character";
+import { useCatalogStore } from "@/stores/catalog";
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 
-const rankOf = (name: string) => findSpell(name)?.rank;
+const rankOf = (name: string) => catalog.findSpell(name)?.rank;
 </script>

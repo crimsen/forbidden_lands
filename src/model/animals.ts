@@ -101,5 +101,5 @@ export const ANIMALS: Animal[] = [
   }
 ];
 
-export const findAnimal = (name: string) =>
-  ANIMALS.find(animal => animal.name === name);
+export const findAnimal = (animals: Animal[], name: string) =>
+  animals.find(animal => animal.name === name);

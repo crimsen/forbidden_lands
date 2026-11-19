@@ -145,7 +145,7 @@ export const WEAPONS: Weapon[] = [
 ];
 
 /** Getragene Waffen zu Beginn: jeder hat Unbewaffnet. */
-export const initialWeapons = (): Weapon[] =>
-  WEAPONS.filter(weapon => weapon.name === "Unbewaffnet").map(weapon => ({
-    ...weapon
-  }));
+export const initialWeapons = (weapons: Weapon[]): Weapon[] =>
+  weapons
+    .filter(weapon => weapon.name === "Unbewaffnet")
+    .map(weapon => ({ ...weapon }));

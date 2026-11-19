@@ -27,7 +27,7 @@
         <q-select
           v-if="editing"
           v-model="store.kin"
-          :options="KIN_OPTIONS"
+          :options="catalog.kinOptions"
           dense
           outlined
         />
@@ -38,7 +38,7 @@
         <q-select
           v-if="editing"
           v-model="store.profession"
-          :options="PROFESSION_OPTIONS"
+          :options="catalog.professionOptions"
           dense
           outlined
         />
@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
 import { useCharacterStore } from "@/stores/character";
-import { KIN_OPTIONS, PROFESSION_OPTIONS } from "@/model";
+import { useCatalogStore } from "@/stores/catalog";
 import ExperienceComponent from "./ExperienceComponent.vue";
 import MoneyComponent from "./MoneyComponent.vue";
 import WillpowerComponent from "./WillpowerComponent.vue";
@@ -58,4 +58,5 @@ import WillpowerComponent from "./WillpowerComponent.vue";
 defineProps<{ editing: boolean }>();
 
 const store = useCharacterStore();
+const catalog = useCatalogStore();
 </script>

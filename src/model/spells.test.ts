@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableSpells, disciplineRank } from "./spells";
+import { availableSpells, disciplineRank, SPELLS } from "./spells";
 
 describe("disciplineRank", () => {
   it("reads the rank of the matching magic talent", () => {
@@ -16,19 +16,19 @@ describe("disciplineRank", () => {
 
 describe("availableSpells", () => {
   it("shows only spells up to the discipline rank", () => {
-    const spells = availableSpells({ "Weg der Heilung": 2 });
+    const spells = availableSpells(SPELLS, { "Weg der Heilung": 2 });
 
     expect(spells.some(spell => spell.name === "Seelenheilung")).toBe(true);
     expect(spells.some(spell => spell.name === "Wiederbelebung")).toBe(false);
   });
 
   it("opens general spells with the highest magic talent", () => {
-    const spells = availableSpells({ "Weg des Bluts": 3 });
+    const spells = availableSpells(SPELLS, { "Weg des Bluts": 3 });
 
     expect(spells.some(spell => spell.name === "Magie binden")).toBe(true);
   });
 
   it("shows nothing without a magic talent", () => {
-    expect(availableSpells({})).toEqual([]);
+    expect(availableSpells(SPELLS, {})).toEqual([]);
   });
 });
