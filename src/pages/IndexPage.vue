@@ -1,77 +1,76 @@
 <template>
   <q-page>
-    <div class="row items-center q-mb-sm">
+    <header class="sheet-header">
       <div class="col">
         <CharacterHeaderComponent :editing="isEditing" />
       </div>
-      <div class="col-auto">
-        <q-btn
-          flat
-          :icon="isEditing ? 'mdi-check' : 'mdi-pencil'"
-          :label="isEditing ? 'Fertig' : 'Bearbeiten'"
-          @click="isEditing = !isEditing"
-        />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
+      <q-btn
+        flat
+        color="primary"
+        :icon="isEditing ? 'mdi-check' : 'mdi-pencil'"
+        :label="isEditing ? 'Fertig' : 'Bearbeiten'"
+        @click="isEditing = !isEditing"
+      />
+    </header>
+
+    <div class="sheet-grid">
+      <section class="sheet-panel">
+        <div class="text-subtitle1">Attribute</div>
         <AttributesComponent :editing="isEditing" />
-      </div>
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
+        <div class="text-subtitle1">Bild</div>
         <PictureComponent :editing="isEditing" />
-      </div>
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
         <AppearanceComponent :editing="isEditing" />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
         <SkillsComponent :editing="isEditing" />
-      </div>
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
         <TalentsComponent :editing="isEditing" />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <WeaponsComponent />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <ArmorComponent />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
         <LoadSummary />
-        <ItemsComponent />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
         <ConsumablesComponent />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <MountComponent :editing="isEditing" />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <SpellsComponent />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel">
         <SpellbookComponent />
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
+        <WeaponsComponent />
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
+        <ArmorComponent />
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
+        <ItemsComponent />
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
+        <MountComponent :editing="isEditing" />
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
+        <SpellsComponent />
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
         <NotesComponent />
-      </div>
+      </section>
     </div>
   </q-page>
 </template>
