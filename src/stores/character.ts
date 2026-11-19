@@ -67,6 +67,7 @@ export const useCharacterStore = defineStore("character", () => {
   const willpower = ref(0);
   const spellbook = ref<string[]>([]);
   const notes = ref("");
+  const money = ref({ gold: 0, silver: 0, copper: 0 });
 
   const kinTalent = computed(() => kinTalentFor(kin.value));
 
@@ -340,6 +341,25 @@ export const useCharacterStore = defineStore("character", () => {
     xp.value = Math.max(0, xp.value - amount);
   };
 
+  // Umrechnung immer 10: 10 Kupfer = 1 Silber, 10 Silber = 1 Gold
+  const normalizeMoney = () => {
+    const total =
+      Math.max(0, money.value.gold) * 100 +
+      Math.max(0, money.value.silver) * 10 +
+      Math.max(0, money.value.copper);
+    money.value.gold = Math.floor(total / 100);
+    money.value.silver = Math.floor((total % 100) / 10);
+    money.value.copper = total % 10;
+  };
+
+  const setMoneyField = (
+    field: "gold" | "silver" | "copper",
+    value: number
+  ) => {
+    money.value[field] =
+      Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    normalizeMoney();
+  };
   const addToSpellbook = (spellName: string) => {
     if (!spellbook.value.includes(spellName)) spellbook.value.push(spellName);
   };
@@ -376,6 +396,7 @@ export const useCharacterStore = defineStore("character", () => {
     willpower,
     spellbook,
     notes,
+    money,
     kinTalent,
     magicRanks,
     castableSpells,
@@ -414,6 +435,8 @@ export const useCharacterStore = defineStore("character", () => {
     spendWillpower,
     gainExperience,
     spendExperience,
+    normalizeMoney,
+    setMoneyField,
     addToSpellbook,
     removeFromSpellbook
   };

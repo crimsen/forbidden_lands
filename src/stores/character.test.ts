@@ -323,6 +323,30 @@ describe("character store", () => {
     expect(store.xp).toBe(0);
   });
 
+  it("normalizes money (10 copper = 1 silver, 10 silver = 1 gold)", () => {
+    const store = useCharacterStore();
+
+    store.setMoneyField("copper", 25);
+    expect(store.money).toEqual({ gold: 0, silver: 2, copper: 5 });
+
+    store.setMoneyField("silver", 12);
+    expect(store.money).toEqual({ gold: 1, silver: 2, copper: 5 });
+
+    store.setMoneyField("gold", -5);
+    expect(store.money.gold).toBe(0);
+  });
+
+  it("converts freely entered money on demand", () => {
+    const store = useCharacterStore();
+    store.money.gold = 0;
+    store.money.silver = 12;
+    store.money.copper = 25;
+
+    store.normalizeMoney();
+
+    expect(store.money).toEqual({ gold: 1, silver: 4, copper: 5 });
+  });
+
   it("adds and removes spells in the spellbook without duplicates", () => {
     const store = useCharacterStore();
 

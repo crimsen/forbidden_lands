@@ -17,6 +17,9 @@
       <div class="col-auto">
         <WillpowerComponent />
       </div>
+      <div class="col-auto">
+        <MoneyComponent />
+      </div>
     </div>
     <div class="row q-col-gutter-sm q-mt-xs">
       <div class="col">
@@ -49,6 +52,7 @@
 import { useCharacterStore } from "@/stores/character";
 import { KIN_OPTIONS, PROFESSION_OPTIONS } from "@/model";
 import ExperienceComponent from "./ExperienceComponent.vue";
+import MoneyComponent from "./MoneyComponent.vue";
 import WillpowerComponent from "./WillpowerComponent.vue";
 
 defineProps<{ editing: boolean }>();
