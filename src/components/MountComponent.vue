@@ -59,10 +59,21 @@
 
       <div class="row items-center q-mb-xs">
         <div class="col text-caption text-grey-6">Traglast</div>
-        <div class="col-auto text-caption">
+        <div
+          class="col-auto text-caption"
+          :class="overloaded(mount) ? 'text-negative text-weight-bold' : ''"
+        >
           {{ store.mountLoad(mount) }} / {{ store.mountCapacity(mount) }}
         </div>
       </div>
+      <q-linear-progress
+        :value="loadRatio(mount)"
+        :color="overloaded(mount) ? 'negative' : 'primary'"
+        track-color="grey-4"
+        size="8px"
+        rounded
+        class="q-mb-xs"
+      />
 
       <q-table
         :rows="rowsOf(mount)"
@@ -140,6 +151,14 @@ const statsFor = (mount: MountState) => {
 };
 
 const rowsOf = (mount: MountState) => listGear(mount.gear);
+
+const overloaded = (mount: MountState) =>
+  store.mountLoad(mount) > store.mountCapacity(mount);
+
+const loadRatio = (mount: MountState) => {
+  const capacity = store.mountCapacity(mount);
+  return capacity > 0 ? Math.min(1, store.mountLoad(mount) / capacity) : 1;
+};
 
 const columns: QTableColumn[] = [
   { name: "name", label: "Name", field: "name", align: "left" },
