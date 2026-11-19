@@ -2,17 +2,17 @@
   <div>
     <div class="text-subtitle1 q-mb-sm">Verbrauchsgüter</div>
     <div
-      v-for="consumable in visibleConsumables"
-      :key="consumable.name"
+      v-for="entry in visibleConsumables"
+      :key="entry.id"
       class="row items-center no-wrap q-py-xs"
     >
-      <div class="col text-body2">{{ consumable.name }}</div>
+      <div class="col text-body2">{{ entry.data.name }}</div>
       <div class="col-auto text-center q-mr-sm">
         <span
-          v-if="consumable.die"
+          v-if="entry.data.die"
           class="text-h6 text-weight-medium text-primary"
         >
-          {{ consumable.die }}
+          {{ entry.data.die }}
         </span>
         <span v-else class="text-grey-6">aufgebraucht</span>
         <q-tooltip class="text-body2">
@@ -26,8 +26,8 @@
         round
         size="sm"
         icon="mdi-minus"
-        :disable="consumable.die === null"
-        @click="store.useConsumable(consumable.name)"
+        :disable="entry.data.die === null"
+        @click="store.useConsumable(entry.id)"
       >
         <q-tooltip>Verwendung mit 1–2: eine Stufe senken</q-tooltip>
       </q-btn>
@@ -37,8 +37,8 @@
         round
         size="sm"
         icon="mdi-plus"
-        :disable="consumable.die === 'W12'"
-        @click="store.addConsumableUnit(consumable.name)"
+        :disable="entry.data.die === 'W12'"
+        @click="store.addConsumableUnit(entry.id)"
       >
         <q-tooltip>Einheit hinzufügen: eine Stufe erhöhen</q-tooltip>
       </q-btn>
@@ -53,11 +53,11 @@ import { useCharacterStore } from "@/stores/character";
 
 const store = useCharacterStore();
 
-// Nahrung/Wasser immer, Pfeile/Fackeln nur wenn vorhanden
+// Nahrung/Wasser immer, andere nur wenn vorhanden
 const visibleConsumables = computed(() =>
-  store.consumables.filter(
-    consumable =>
-      FIXED_CONSUMABLES.includes(consumable.name) || consumable.die !== null
+  store.characterGear.consumables.filter(
+    entry =>
+      FIXED_CONSUMABLES.includes(entry.data.name) || entry.data.die !== null
   )
 );
 </script>

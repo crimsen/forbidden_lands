@@ -65,10 +65,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import type { QTableColumn } from "quasar";
 import ArmorDialog from "./ArmorDialog.vue";
 import { blankArmor, type ArmorItem, type ArmorPart } from "@/model/armor";
+import type { GearEntry } from "@/model/gear";
 import { useCharacterStore } from "@/stores/character";
 
 const store = useCharacterStore();
@@ -78,9 +79,21 @@ const parts: ArmorPart[] = ["Kopf", "Körper", "Schild"];
 const labelFor = (part: ArmorPart) =>
   part === "Schild" ? "Schild" : `Rüstung ${part}`;
 
+const armorByPart = computed(() => {
+  const slots: Record<ArmorPart, GearEntry<ArmorItem> | null> = {
+    Kopf: null,
+    Körper: null,
+    Schild: null
+  };
+  for (const entry of store.characterGear.armor) {
+    if (entry.equipped) slots[entry.data.part] = entry;
+  }
+  return slots;
+});
+
 const rowsFor = (part: ArmorPart) => {
-  const item = store.armor[part];
-  return item ? [item] : [];
+  const entry = armorByPart.value[part];
+  return entry ? [entry.data] : [];
 };
 
 const columnsFor = (part: ArmorPart): QTableColumn[] => [
@@ -116,10 +129,10 @@ const openNew = (part: ArmorPart) => {
 };
 
 const openEdit = (part: ArmorPart) => {
-  const item = store.armor[part];
-  if (!item) return;
+  const entry = armorByPart.value[part];
+  if (!entry) return;
   dialogPart.value = part;
-  dialogItem.value = { ...item };
+  dialogItem.value = { ...entry.data };
   dialogIsNew.value = false;
   dialogOpen.value = true;
 };

@@ -11,7 +11,6 @@ import type { Appearance, Attribute, AttributeName } from "@/model";
 import { initialWeapons, type Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
-import { carryCapacity, loadOf, packeselBonus } from "@/model/load";
 import {
   FIXED_CONSUMABLES,
   consumableForItem,
@@ -19,6 +18,17 @@ import {
   upgradeDie,
   type Consumable
 } from "@/model/consumables";
+import { ANIMALS, findAnimal } from "@/model/animals";
+import {
+  createEntry,
+  emptyGearSet,
+  gearSetLoad,
+  locateEntry,
+  type GearEntry,
+  type GearSet,
+  type MountState
+} from "@/model/gear";
+import { carryCapacity, packeselBonus } from "@/model/load";
 import { availableSpells, DISCIPLINE_TALENT } from "@/model/spells";
 
 export const useCharacterStore = defineStore("character", () => {
@@ -42,16 +52,18 @@ export const useCharacterStore = defineStore("character", () => {
 
   const advancedMode = ref(false);
   const talents = ref<TalentRow[]>([]);
-  const weapons = ref<Weapon[]>(initialWeapons());
-  const armor = ref<Record<ArmorPart, ArmorItem | null>>({
-    Kopf: null,
-    Körper: null,
-    Schild: null
+
+  // Alles Getragene des Charakters: Waffen, Rüstung, Verbrauchsgüter, Ausrüstung
+  const characterGear = ref<GearSet>({
+    weapons: initialWeapons().map(weapon => createEntry(weapon)),
+    armor: [],
+    consumables: FIXED_CONSUMABLES.map(consumableName =>
+      createEntry<Consumable>({ name: consumableName, die: null })
+    ),
+    items: []
   });
-  const items = ref<GearItem[]>([]);
-  const consumables = ref<Consumable[]>(
-    FIXED_CONSUMABLES.map(name => ({ name, die: null }))
-  );
+  const mounts = ref<MountState[]>([]);
+
   const willpower = ref(0);
   const spellbook = ref<string[]>([]);
   const notes = ref("");
@@ -128,33 +140,49 @@ export const useCharacterStore = defineStore("character", () => {
     talents.value = talents.value.filter(row => row.name !== talentName);
   };
 
+  // --- Ausrüstung ---------------------------------------------------------
+
   const addWeapon = (weapon: Weapon) => {
-    weapons.value.push(weapon);
+    characterGear.value.weapons.push(createEntry(weapon));
   };
 
-  const updateWeapon = (index: number, weapon: Weapon) => {
-    weapons.value[index] = weapon;
+  const updateWeapon = (id: string, weapon: Weapon) => {
+    const entry = characterGear.value.weapons.find(row => row.id === id);
+    if (entry) entry.data = weapon;
   };
 
-  const removeWeapon = (index: number) => {
-    weapons.value.splice(index, 1);
+  const removeWeapon = (id: string) => {
+    characterGear.value.weapons = characterGear.value.weapons.filter(
+      row => row.id !== id
+    );
   };
 
   const setArmor = (item: ArmorItem) => {
-    armor.value[item.part] = item;
+    const equipped = characterGear.value.armor.find(
+      row => row.equipped && row.data.part === item.part
+    );
+    if (equipped) {
+      equipped.data = item;
+    } else {
+      characterGear.value.armor.push(createEntry(item));
+    }
   };
 
   const clearArmor = (part: ArmorPart) => {
-    armor.value[part] = null;
+    characterGear.value.armor = characterGear.value.armor.filter(
+      row => !(row.equipped && row.data.part === part)
+    );
   };
 
   const ensureConsumable = (consumableName: string) => {
-    let consumable = consumables.value.find(row => row.name === consumableName);
-    if (!consumable) {
-      consumable = { name: consumableName, die: null };
-      consumables.value.push(consumable);
+    let entry = characterGear.value.consumables.find(
+      row => row.data.name === consumableName
+    );
+    if (!entry) {
+      entry = createEntry<Consumable>({ name: consumableName, die: null });
+      characterGear.value.consumables.push(entry);
     }
-    return consumable;
+    return entry;
   };
 
   const addItem = (item: GearItem) => {
@@ -163,34 +191,138 @@ export const useCharacterStore = defineStore("character", () => {
       const consumable = ensureConsumable(consumableName);
       const steps = Math.max(1, item.quantity);
       for (let step = 0; step < steps; step++) {
-        consumable.die = upgradeDie(consumable.die);
+        consumable.data.die = upgradeDie(consumable.data.die);
       }
       return;
     }
-    items.value.push(item);
+    characterGear.value.items.push(createEntry(item));
   };
 
-  const updateItem = (index: number, item: GearItem) => {
-    items.value[index] = item;
+  const updateItem = (id: string, item: GearItem) => {
+    const entry = characterGear.value.items.find(row => row.id === id);
+    if (entry) entry.data = item;
   };
 
-  const removeItem = (index: number) => {
-    items.value.splice(index, 1);
-  };
-
-  const addConsumableUnit = (consumableName: string) => {
-    const consumable = consumables.value.find(
-      row => row.name === consumableName
+  const removeItem = (id: string) => {
+    characterGear.value.items = characterGear.value.items.filter(
+      row => row.id !== id
     );
-    if (consumable) consumable.die = upgradeDie(consumable.die);
   };
 
-  const useConsumable = (consumableName: string) => {
-    const consumable = consumables.value.find(
-      row => row.name === consumableName
-    );
-    if (consumable) consumable.die = downgradeDie(consumable.die);
+  const addConsumableUnit = (id: string) => {
+    const entry = characterGear.value.consumables.find(row => row.id === id);
+    if (entry) entry.data.die = upgradeDie(entry.data.die);
   };
+
+  const useConsumable = (id: string) => {
+    const entry = characterGear.value.consumables.find(row => row.id === id);
+    if (entry) entry.data.die = downgradeDie(entry.data.die);
+  };
+
+  const addItemToCarrier = (item: GearItem, carrierId: string) => {
+    if (carrierId === "character") {
+      addItem(item);
+      return;
+    }
+    const mount = mounts.value.find(row => row.id === carrierId);
+    if (mount) mount.gear.items.push(createEntry(item, false));
+  };
+
+  const removeEntry = (id: string, carrierId = "character") => {
+    const set =
+      carrierId === "character"
+        ? characterGear.value
+        : mounts.value.find(row => row.id === carrierId)?.gear;
+    if (!set) return;
+    const loc = locateEntry(set, id);
+    if (!loc) return;
+    const list = set[loc.key] as GearEntry<unknown>[];
+    list.splice(loc.index, 1);
+  };
+
+  // Ausrüsten nur im eigenen Inventar (Reittiere kennen den Modus nicht)
+  const setEquipped = (id: string, equipped: boolean) => {
+    const entry = characterGear.value.weapons.find(row => row.id === id);
+    if (entry) {
+      entry.equipped = equipped;
+      return;
+    }
+    const armor = characterGear.value.armor.find(row => row.id === id);
+    if (!armor) return;
+    if (equipped) {
+      // nur eine Rüstung pro Körperteil
+      for (const other of characterGear.value.armor) {
+        if (other !== armor && other.data.part === armor.data.part) {
+          other.equipped = false;
+        }
+      }
+    }
+    armor.equipped = equipped;
+  };
+
+  const moveEntry = (from: GearSet, to: GearSet, id: string) => {
+    const loc = locateEntry(from, id);
+    if (!loc) return;
+    const list = from[loc.key] as GearEntry<unknown>[];
+    const [entry] = list.splice(loc.index, 1);
+    if (!entry) return;
+    entry.equipped = false;
+    (to[loc.key] as GearEntry<unknown>[]).push(entry);
+  };
+
+  const moveToMount = (mountId: string, entryId: string) => {
+    const mount = mounts.value.find(row => row.id === mountId);
+    if (mount) moveEntry(characterGear.value, mount.gear, entryId);
+  };
+
+  const moveToCharacter = (mountId: string, entryId: string) => {
+    const mount = mounts.value.find(row => row.id === mountId);
+    if (mount) moveEntry(mount.gear, characterGear.value, entryId);
+  };
+
+  // Träger umstellen: egal ob von Charakter zu Reittier, zwischen Reittieren oder zurück
+  const setCarrier = (entryId: string, carrierId: string) => {
+    const target =
+      carrierId === "character"
+        ? characterGear.value
+        : mounts.value.find(row => row.id === carrierId)?.gear;
+    if (!target) return;
+    const source = locateEntry(characterGear.value, entryId)
+      ? characterGear.value
+      : mounts.value.find(row => locateEntry(row.gear, entryId))?.gear;
+    if (!source || source === target) return;
+    moveEntry(source, target, entryId);
+  };
+
+  const addMount = () => {
+    mounts.value.push({
+      id: crypto.randomUUID(),
+      name: "",
+      animalName: ANIMALS[0]?.name ?? "",
+      gear: emptyGearSet()
+    });
+  };
+
+  const removeMount = (mountId: string) => {
+    mounts.value = mounts.value.filter(row => row.id !== mountId);
+  };
+
+  const renameMount = (mountId: string, mountName: string) => {
+    const mount = mounts.value.find(row => row.id === mountId);
+    if (mount) mount.name = mountName;
+  };
+
+  const setMountAnimal = (mountId: string, animalName: string) => {
+    const mount = mounts.value.find(row => row.id === mountId);
+    if (mount) mount.animalName = animalName;
+  };
+
+  const mountLoad = (mount: MountState) => gearSetLoad(mount.gear);
+
+  const mountCapacity = (mount: MountState) =>
+    carryCapacity(findAnimal(mount.animalName)?.strength ?? 0);
+
+  // --- Ressourcen ---------------------------------------------------------
 
   const gainWillpower = (amount = 1) => {
     willpower.value += amount;
@@ -216,7 +348,7 @@ export const useCharacterStore = defineStore("character", () => {
     spellbook.value = spellbook.value.filter(name => name !== spellName);
   };
 
-  // Traglast: doppelte Stärke + Talent-Bonus, minus alles Getragene
+  // Traglast des Charakters: doppelte Stärke + Talent-Bonus
   const capacity = computed(() => {
     const strength = attributes.value["Stärke"]?.value ?? 0;
     const packesel =
@@ -224,24 +356,7 @@ export const useCharacterStore = defineStore("character", () => {
     return carryCapacity(strength) + packeselBonus(packesel);
   });
 
-  const currentLoad = computed(() => {
-    const weaponLoad = weapons.value.reduce(
-      (sum, weapon) => sum + loadOf(weapon.weight),
-      0
-    );
-    const armorLoad = Object.values(armor.value).reduce(
-      (sum, item) => sum + (item ? loadOf(item.weight) : 0),
-      0
-    );
-    const itemLoad = items.value.reduce(
-      (sum, item) => sum + loadOf(item.weight, item.quantity),
-      0
-    );
-    const consumableLoad = consumables.value.filter(
-      consumable => consumable.die !== null
-    ).length;
-    return weaponLoad + armorLoad + itemLoad + consumableLoad;
-  });
+  const currentLoad = computed(() => gearSetLoad(characterGear.value));
 
   const remainingLoad = computed(() => capacity.value - currentLoad.value);
 
@@ -256,10 +371,8 @@ export const useCharacterStore = defineStore("character", () => {
     xp,
     advancedMode,
     talents,
-    weapons,
-    armor,
-    items,
-    consumables,
+    characterGear,
+    mounts,
     willpower,
     spellbook,
     notes,
@@ -285,6 +398,18 @@ export const useCharacterStore = defineStore("character", () => {
     removeItem,
     addConsumableUnit,
     useConsumable,
+    removeEntry,
+    setEquipped,
+    moveToMount,
+    moveToCharacter,
+    setCarrier,
+    addItemToCarrier,
+    addMount,
+    removeMount,
+    renameMount,
+    setMountAnimal,
+    mountLoad,
+    mountCapacity,
     gainWillpower,
     spendWillpower,
     gainExperience,

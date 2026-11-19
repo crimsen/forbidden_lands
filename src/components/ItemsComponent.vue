@@ -14,7 +14,7 @@
     <q-table
       :rows="rows"
       :columns="columns"
-      :row-key="rowKey"
+      row-key="id"
       dense
       flat
       bordered
@@ -24,54 +24,59 @@
       <template #no-data>
         <div class="text-grey-6 q-pa-sm">Nichts dabei.</div>
       </template>
+      <template #body-cell-carrier="cellProps">
+        <q-td :props="cellProps">
+          <q-select
+            :model-value="'character'"
+            :options="carriers"
+            emit-value
+            map-options
+            dense
+            borderless
+            @update:model-value="
+              value => store.setCarrier(cellProps.row.id, value)
+            "
+          />
+        </q-td>
+      </template>
       <template #body-cell-actions="cellProps">
         <q-td :props="cellProps" class="text-right">
-          <template v-if="cellProps.row.kind === 'item'">
-            <q-btn
-              dense
-              flat
-              round
-              size="sm"
-              icon="mdi-pencil"
-              @click="editItem(cellProps.row.item)"
-            >
-              <q-tooltip>Bearbeiten</q-tooltip>
-            </q-btn>
-            <q-btn
-              dense
-              flat
-              round
-              size="sm"
-              icon="mdi-delete"
-              color="negative"
-              @click="deleteItem(cellProps.row.item)"
-            >
-              <q-tooltip>Entfernen</q-tooltip>
-            </q-btn>
-          </template>
           <q-btn
-            v-else-if="cellProps.row.kind === 'weapon'"
+            v-if="canEquip(cellProps.row)"
             dense
             flat
             round
             size="sm"
-            icon="mdi-delete"
-            color="negative"
-            @click="deleteWeapon(cellProps.row.weapon)"
+            :icon="cellProps.row.equipped ? 'mdi-star' : 'mdi-star-outline'"
+            @click="
+              store.setEquipped(cellProps.row.id, !cellProps.row.equipped)
+            "
           >
-            <q-tooltip>Waffe entfernen</q-tooltip>
+            <q-tooltip>
+              {{ cellProps.row.equipped ? "Ablegen" : "Ausrüsten" }}
+            </q-tooltip>
           </q-btn>
           <q-btn
-            v-else-if="cellProps.row.kind === 'armor'"
+            v-if="cellProps.row.kind === 'item'"
+            dense
+            flat
+            round
+            size="sm"
+            icon="mdi-pencil"
+            @click="editItem(cellProps.row)"
+          >
+            <q-tooltip>Bearbeiten</q-tooltip>
+          </q-btn>
+          <q-btn
             dense
             flat
             round
             size="sm"
             icon="mdi-delete"
             color="negative"
-            @click="deleteArmor(cellProps.row.part)"
+            @click="store.removeEntry(cellProps.row.id)"
           >
-            <q-tooltip>Rüstung entfernen</q-tooltip>
+            <q-tooltip>Entfernen</q-tooltip>
           </q-btn>
         </q-td>
       </template>
@@ -80,7 +85,8 @@
     <ItemDialog
       v-model="dialogOpen"
       :item="dialogItem"
-      :is-new="dialogIndex === null"
+      :is-new="dialogId === null"
+      :carriers="carriers"
       @save="save"
     />
   </div>
@@ -91,32 +97,49 @@ import { computed, ref } from "vue";
 import type { QTableColumn } from "quasar";
 import ItemDialog from "./ItemDialog.vue";
 import { blankItem, type GearItem } from "@/model/items";
-import { loadOf } from "@/model/load";
-import type { GearWeight, Weapon } from "@/model/weapons";
-import type { ArmorPart } from "@/model/armor";
+import type { ArmorItem } from "@/model/armor";
+import { listGear, type CarrierOption, type GearRow } from "@/model/gear";
 import { useCharacterStore } from "@/stores/character";
 
 const store = useCharacterStore();
 
-interface InventoryRow {
-  kind: "item" | "weapon" | "armor" | "consumable";
-  name: string;
-  type: string;
-  quantity: number;
-  weight: GearWeight;
-  load: number;
-  description: string;
-  item?: GearItem;
-  weapon?: Weapon;
-  part?: ArmorPart;
-}
+const carriers = computed<CarrierOption[]>(() => [
+  { label: "Charakter", value: "character" },
+  ...store.mounts.map(mount => ({
+    label: mount.name || mount.animalName || "Reittier",
+    value: mount.id
+  }))
+]);
+
+const typeLabel = (row: GearRow) => {
+  if (row.kind === "weapon") return "Waffe";
+  if (row.kind === "consumable") return "Verbrauchsgut";
+  if (row.kind === "item") return "Ausrüstung";
+  return (row.data as ArmorItem).part === "Schild" ? "Schild" : "Rüstung";
+};
+
+const canEquip = (row: GearRow) =>
+  row.kind === "weapon" || row.kind === "armor";
+
+// Unbewaffnet ist keine Inventarzeile
+const rows = computed(() =>
+  listGear(store.characterGear).filter(
+    row => !(row.kind === "weapon" && row.name === "Unbewaffnet")
+  )
+);
 
 const columns: QTableColumn[] = [
   { name: "name", label: "Name", field: "name", align: "left" },
-  { name: "type", label: "Typ", field: "type", align: "left" },
+  {
+    name: "type",
+    label: "Typ",
+    field: (row: GearRow) => typeLabel(row),
+    align: "left"
+  },
   { name: "quantity", label: "Menge", field: "quantity", align: "left" },
   { name: "weight", label: "Gewicht", field: "weight", align: "left" },
   { name: "load", label: "Last", field: "load", align: "left" },
+  { name: "carrier", label: "Träger", field: "carrier", align: "left" },
   {
     name: "description",
     label: "Beschreibung",
@@ -126,110 +149,27 @@ const columns: QTableColumn[] = [
   { name: "actions", label: "", field: "actions", align: "right" }
 ];
 
-const rowKey = (row: InventoryRow) => `${row.kind}-${row.name}`;
-
-// Alles Getragene: Ausrüstung, Waffen, Rüstung/Schilde, Verbrauchsgüter
-const rows = computed<InventoryRow[]>(() => {
-  const list: InventoryRow[] = [];
-
-  for (const item of store.items) {
-    list.push({
-      kind: "item",
-      name: item.name,
-      type: "Ausrüstung",
-      quantity: item.quantity,
-      weight: item.weight,
-      load: loadOf(item.weight, item.quantity),
-      description: item.description,
-      item
-    });
-  }
-
-  for (const weapon of store.weapons) {
-    if (weapon.name === "Unbewaffnet") continue;
-    list.push({
-      kind: "weapon",
-      name: weapon.name,
-      type: "Waffe",
-      quantity: 1,
-      weight: weapon.weight,
-      load: loadOf(weapon.weight),
-      description: weapon.notes,
-      weapon
-    });
-  }
-
-  for (const part of Object.keys(store.armor) as ArmorPart[]) {
-    const slot = store.armor[part];
-    if (!slot) continue;
-    list.push({
-      kind: "armor",
-      name: slot.name,
-      type: part === "Schild" ? "Schild" : "Rüstung",
-      quantity: 1,
-      weight: slot.weight,
-      load: loadOf(slot.weight),
-      description: slot.notes,
-      part
-    });
-  }
-
-  for (const consumable of store.consumables) {
-    if (consumable.die === null) continue;
-    list.push({
-      kind: "consumable",
-      name: consumable.name,
-      type: "Verbrauchsgut",
-      quantity: 1,
-      weight: "–",
-      load: 1,
-      description: `Würfel ${consumable.die}`
-    });
-  }
-
-  return list;
-});
-
 const dialogOpen = ref(false);
-const dialogIndex = ref<number | null>(null);
+const dialogId = ref<string | null>(null);
 const dialogItem = ref<GearItem>(blankItem());
 
 const openNew = () => {
-  dialogIndex.value = null;
+  dialogId.value = null;
   dialogItem.value = blankItem();
   dialogOpen.value = true;
 };
 
-const editItem = (item?: GearItem) => {
-  if (!item) return;
-  const index = store.items.indexOf(item);
-  if (index < 0) return;
-  dialogIndex.value = index;
-  dialogItem.value = { ...item };
+const editItem = (row: GearRow) => {
+  dialogId.value = row.id;
+  dialogItem.value = { ...(row.data as GearItem) };
   dialogOpen.value = true;
 };
 
-const deleteItem = (item?: GearItem) => {
-  if (!item) return;
-  const index = store.items.indexOf(item);
-  if (index >= 0) store.removeItem(index);
-};
-
-const deleteWeapon = (weapon?: Weapon) => {
-  if (!weapon) return;
-  const index = store.weapons.indexOf(weapon);
-  if (index >= 0) store.removeWeapon(index);
-};
-
-const deleteArmor = (part?: ArmorPart) => {
-  if (part) store.clearArmor(part);
-};
-
-const save = (item: GearItem) => {
-  if (dialogIndex.value === null) {
-    store.addItem(item);
+const save = (item: GearItem, carrier: string) => {
+  if (dialogId.value === null) {
+    store.addItemToCarrier(item, carrier);
   } else {
-    store.updateItem(dialogIndex.value, item);
+    store.updateItem(dialogId.value, item);
   }
   dialogOpen.value = false;
 };

@@ -7,6 +7,16 @@
       <q-card-section class="q-gutter-y-sm">
         <q-select
           v-if="isNew"
+          v-model="carrier"
+          :options="carriers"
+          label="Träger"
+          emit-value
+          map-options
+          dense
+          outlined
+        />
+        <q-select
+          v-if="isNew"
           v-model="templateName"
           :options="templateOptions"
           label="Vorlage wählen"
@@ -51,10 +61,15 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
 import { ITEMS, type GearItem } from "@/model/items";
+import type { CarrierOption } from "@/model/gear";
 import type { GearWeight } from "@/model/weapons";
 
-const props = defineProps<{ item: GearItem; isNew: boolean }>();
-const emit = defineEmits<{ save: [GearItem] }>();
+const props = defineProps<{
+  item: GearItem;
+  isNew: boolean;
+  carriers: CarrierOption[];
+}>();
+const emit = defineEmits<{ save: [GearItem, string] }>();
 
 const open = defineModel<boolean>({ required: true });
 
@@ -63,12 +78,14 @@ const templateOptions = computed(() => ITEMS.map(item => item.name));
 
 const draft = reactive<GearItem>({ ...props.item });
 const templateName = ref<string>();
+const carrier = ref<string>(props.carriers[0]?.value ?? "character");
 
 watch(
   () => props.item,
   item => {
     Object.assign(draft, item);
     templateName.value = undefined;
+    carrier.value = props.carriers[0]?.value ?? "character";
   }
 );
 
@@ -78,7 +95,7 @@ const applyTemplate = (name?: string | null) => {
 };
 
 const save = () => {
-  emit("save", { ...draft });
+  emit("save", { ...draft }, carrier.value);
   open.value = false;
 };
 </script>

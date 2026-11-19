@@ -119,31 +119,36 @@ describe("character store", () => {
 
   it("starts with the unarmed weapon", () => {
     const store = useCharacterStore();
-    expect(store.weapons.some(weapon => weapon.name === "Unbewaffnet")).toBe(
-      true
-    );
+    expect(
+      store.characterGear.weapons.some(
+        entry => entry.data.name === "Unbewaffnet"
+      )
+    ).toBe(true);
   });
 
   it("adds, updates and removes weapons", () => {
     const store = useCharacterStore();
-    const initial = store.weapons.length;
+    const initial = store.characterGear.weapons.length;
 
     store.addWeapon({ ...blankWeapon(), name: "Testwaffe" });
-    expect(store.weapons.length).toBe(initial + 1);
+    expect(store.characterGear.weapons.length).toBe(initial + 1);
 
-    const index = store.weapons.findIndex(
-      weapon => weapon.name === "Testwaffe"
+    const entry = store.characterGear.weapons.find(
+      row => row.data.name === "Testwaffe"
     );
-    store.updateWeapon(index, {
+    if (!entry) throw new Error("Testwaffe fehlt");
+    store.updateWeapon(entry.id, {
       ...blankWeapon(),
       name: "Testwaffe",
       damage: 5
     });
-    expect(store.weapons[index]?.damage).toBe(5);
-
-    store.removeWeapon(index);
     expect(
-      store.weapons.find(weapon => weapon.name === "Testwaffe")
+      store.characterGear.weapons.find(row => row.id === entry.id)?.data.damage
+    ).toBe(5);
+
+    store.removeWeapon(entry.id);
+    expect(
+      store.characterGear.weapons.find(row => row.data.name === "Testwaffe")
     ).toBeUndefined();
   });
 
@@ -153,10 +158,69 @@ describe("character store", () => {
     if (!helmet) throw new Error("Kopf-Rüstung fehlt");
 
     store.setArmor(helmet);
-    expect(store.armor.Kopf?.name).toBe(helmet.name);
+    const equipped = () =>
+      store.characterGear.armor.find(
+        row => row.equipped && row.data.part === "Kopf"
+      );
+    expect(equipped()?.data.name).toBe(helmet.name);
 
     store.clearArmor("Kopf");
-    expect(store.armor.Kopf).toBeNull();
+    expect(equipped()).toBeUndefined();
+  });
+
+  it("moves gear to a mount and back without equipment", () => {
+    const store = useCharacterStore();
+    store.addMount();
+    const mount = store.mounts[0];
+    if (!mount) throw new Error("Reittier fehlt");
+    store.addWeapon({ ...blankWeapon(), name: "Testwaffe" });
+    const entry = store.characterGear.weapons.find(
+      row => row.data.name === "Testwaffe"
+    );
+    if (!entry) throw new Error("Testwaffe fehlt");
+    expect(entry.equipped).toBe(true);
+
+    store.moveToMount(mount.id, entry.id);
+    expect(store.characterGear.weapons.some(row => row.id === entry.id)).toBe(
+      false
+    );
+    expect(mount.gear.weapons.some(row => row.id === entry.id)).toBe(true);
+    expect(mount.gear.weapons.find(row => row.id === entry.id)?.equipped).toBe(
+      false
+    );
+
+    store.moveToCharacter(mount.id, entry.id);
+    const back = store.characterGear.weapons.find(row => row.id === entry.id);
+    expect(back?.equipped).toBe(false);
+  });
+
+  it("computes the mount carrying capacity from the animal strength", () => {
+    const store = useCharacterStore();
+    store.addMount();
+    const mount = store.mounts[0];
+    if (!mount) throw new Error("Reittier fehlt");
+    store.setMountAnimal(mount.id, "Reitpferd");
+
+    expect(store.mountCapacity(mount)).toBe(10); // Stärke 5 × 2
+    expect(store.mountLoad(mount)).toBe(0);
+  });
+
+  it("reassigns the carrier and adds items straight to a mount", () => {
+    const store = useCharacterStore();
+    store.addMount();
+    const mount = store.mounts[0];
+    if (!mount) throw new Error("Reittier fehlt");
+
+    store.addItemToCarrier({ ...blankItem(), name: "Seil" }, mount.id);
+    expect(store.characterGear.items).toHaveLength(0);
+    const entry = mount.gear.items.find(row => row.data.name === "Seil");
+    if (!entry) throw new Error("Seil fehlt");
+
+    store.setCarrier(entry.id, "character");
+    expect(mount.gear.items).toHaveLength(0);
+    expect(
+      store.characterGear.items.find(row => row.data.name === "Seil")
+    ).toBeDefined();
   });
 
   it("sums the load of carried gear", () => {
@@ -187,11 +251,15 @@ describe("character store", () => {
 
   it("counts a consumable as one carried item while it has a die", () => {
     const store = useCharacterStore();
+    const food = store.characterGear.consumables.find(
+      row => row.data.name === "Nahrung"
+    );
+    if (!food) throw new Error("Nahrung fehlt");
 
-    store.addConsumableUnit("Nahrung");
+    store.addConsumableUnit(food.id);
     expect(store.currentLoad).toBe(1);
 
-    store.useConsumable("Nahrung"); // W6 → aufgebraucht
+    store.useConsumable(food.id); // W6 → aufgebraucht
     expect(store.currentLoad).toBe(0);
   });
 
@@ -199,13 +267,16 @@ describe("character store", () => {
     const store = useCharacterStore();
 
     store.addItem({ ...blankItem(), name: "Fackeln" });
-    expect(store.items).toHaveLength(0);
-    expect(store.consumables.find(row => row.name === "Fackeln")?.die).toBe(
-      "W6"
-    );
+    expect(store.characterGear.items).toHaveLength(0);
+    expect(
+      store.characterGear.consumables.find(row => row.data.name === "Fackeln")
+        ?.data.die
+    ).toBe("W6");
 
     store.addItem({ ...blankItem(), name: "Seil, 10 Meter" });
-    expect(store.items.map(item => item.name)).toContain("Seil, 10 Meter");
+    expect(store.characterGear.items.map(row => row.data.name)).toContain(
+      "Seil, 10 Meter"
+    );
   });
 
   it("creates a separate consumable die per arrow kind", () => {
@@ -215,10 +286,14 @@ describe("character store", () => {
     store.addItem({ ...blankItem(), name: "Pfeile, Eisenspitze" });
 
     expect(
-      store.consumables.find(row => row.name === "Pfeile (Holzspitze)")?.die
+      store.characterGear.consumables.find(
+        row => row.data.name === "Pfeile (Holzspitze)"
+      )?.data.die
     ).toBe("W6");
     expect(
-      store.consumables.find(row => row.name === "Pfeile (Eisenspitze)")?.die
+      store.characterGear.consumables.find(
+        row => row.data.name === "Pfeile (Eisenspitze)"
+      )?.data.die
     ).toBe("W6");
   });
 

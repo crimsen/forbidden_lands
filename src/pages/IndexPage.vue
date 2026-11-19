@@ -52,7 +52,11 @@
       <div class="col">
         <ConsumablesComponent />
       </div>
-      <div class="col">Reittier</div>
+    </div>
+    <div class="row">
+      <div class="col">
+        <MountComponent :editing="isEditing" />
+      </div>
     </div>
     <div class="row">
       <div class="col">
@@ -81,6 +85,7 @@ import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue"
 import ConsumablesComponent from "@/components/ConsumablesComponent.vue";
 import ItemsComponent from "@/components/ItemsComponent.vue";
 import LoadSummary from "@/components/LoadSummary.vue";
+import MountComponent from "@/components/MountComponent.vue";
 import NotesComponent from "@/components/NotesComponent.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
