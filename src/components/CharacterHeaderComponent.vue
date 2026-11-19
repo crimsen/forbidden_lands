@@ -12,6 +12,9 @@
         <div v-else class="text-h5">{{ store.name || "–" }}</div>
       </div>
       <div class="col-auto">
+        <ExperienceComponent />
+      </div>
+      <div class="col-auto">
         <WillpowerComponent />
       </div>
     </div>
@@ -45,6 +48,7 @@
 <script setup lang="ts">
 import { useCharacterStore } from "@/stores/character";
 import { KIN_OPTIONS, PROFESSION_OPTIONS } from "@/model";
+import ExperienceComponent from "./ExperienceComponent.vue";
 import WillpowerComponent from "./WillpowerComponent.vue";
 
 defineProps<{ editing: boolean }>();

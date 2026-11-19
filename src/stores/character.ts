@@ -180,6 +180,14 @@ export const useCharacterStore = defineStore("character", () => {
     willpower.value = Math.max(0, willpower.value - amount);
   };
 
+  const gainExperience = (amount = 1) => {
+    xp.value += amount;
+  };
+
+  const spendExperience = (amount = 1) => {
+    xp.value = Math.max(0, xp.value - amount);
+  };
+
   const addToSpellbook = (spellName: string) => {
     if (!spellbook.value.includes(spellName)) spellbook.value.push(spellName);
   };
@@ -258,6 +266,8 @@ export const useCharacterStore = defineStore("character", () => {
     useConsumable,
     gainWillpower,
     spendWillpower,
+    gainExperience,
+    spendExperience,
     addToSpellbook,
     removeFromSpellbook
   };

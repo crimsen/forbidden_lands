@@ -208,6 +208,19 @@ describe("character store", () => {
     expect(store.willpower).toBe(0);
   });
 
+  it("manages experience points", () => {
+    const store = useCharacterStore();
+
+    store.gainExperience(5);
+    expect(store.xp).toBe(5);
+
+    store.spendExperience(2);
+    expect(store.xp).toBe(3);
+
+    store.spendExperience(10);
+    expect(store.xp).toBe(0);
+  });
+
   it("adds and removes spells in the spellbook without duplicates", () => {
     const store = useCharacterStore();
 
