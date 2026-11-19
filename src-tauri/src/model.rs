@@ -1,0 +1,211 @@
+//! Typisierte Abbilder der TS-Modelle aus `src/model/*`.
+//!
+//! Feldnamen sind camelCase, damit sie 1:1 zum JSON des Frontends passen.
+//! Union-artige Felder (`weight`, `part`, `category`, `discipline`, `die`)
+//! bleiben Strings — sie werden bewusst nicht als Enums validiert.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Attribute {
+    pub value: i64,
+    pub health: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Appearance {
+    pub face: String,
+    pub body: String,
+    pub clothing: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Money {
+    pub gold: i64,
+    pub silver: i64,
+    pub copper: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillRow {
+    pub name: String,
+    pub attribute: String,
+    pub value: i64,
+    pub draft: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TalentRow {
+    pub name: String,
+    pub level: i64,
+    pub draft: i64,
+    pub has_teacher: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Weapon {
+    pub name: String,
+    pub grip: String,
+    pub bonus: String,
+    pub damage: i64,
+    pub range: String,
+    pub properties: String,
+    pub weight: String,
+    pub price: Option<i64>,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArmorItem {
+    pub name: String,
+    pub part: String,
+    pub rating: i64,
+    pub weight: String,
+    pub properties: String,
+    pub price: Option<i64>,
+    pub notes: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Consumable {
+    pub name: String,
+    pub die: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GearItem {
+    pub name: String,
+    pub weight: String,
+    pub quantity: i64,
+    pub price: String,
+    pub description: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GearEntry<T> {
+    pub id: String,
+    pub equipped: bool,
+    pub data: T,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GearSet {
+    pub weapons: Vec<GearEntry<Weapon>>,
+    pub armor: Vec<GearEntry<ArmorItem>>,
+    pub consumables: Vec<GearEntry<Consumable>>,
+    pub items: Vec<GearEntry<GearItem>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MountState {
+    pub id: String,
+    pub name: String,
+    pub animal_name: String,
+    pub gear: GearSet,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterState {
+    pub name: String,
+    pub profession: String,
+    pub kin: String,
+    pub attributes: HashMap<String, Attribute>,
+    pub appearance: Appearance,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
+    pub skills: Vec<SkillRow>,
+    pub xp: i64,
+    pub advanced_mode: bool,
+    pub talents: Vec<TalentRow>,
+    pub character_gear: GearSet,
+    pub mounts: Vec<MountState>,
+    pub willpower: i64,
+    pub spellbook: Vec<String>,
+    pub notes: String,
+    pub money: Money,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillTemplate {
+    pub name: String,
+    pub attribute: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Animal {
+    pub name: String,
+    pub strength: i64,
+    pub agility: i64,
+    pub skills: String,
+    pub movement: i64,
+    pub attack: String,
+    pub damage: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TalentLevel {
+    pub level: i64,
+    pub effect: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Talent {
+    pub name: String,
+    pub category: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requirement: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub magical: Option<bool>,
+    pub levels: Vec<TalentLevel>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Spell {
+    pub name: String,
+    pub discipline: String,
+    pub rank: i64,
+    pub effect: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ruleset {
+    pub weapons: Vec<Weapon>,
+    pub armor: Vec<ArmorItem>,
+    pub items: Vec<GearItem>,
+    pub consumables: Vec<String>,
+    pub animals: Vec<Animal>,
+    pub talents: Vec<Talent>,
+    pub spells: Vec<Spell>,
+    pub spell_disciplines: Vec<String>,
+    pub skills: Vec<SkillTemplate>,
+    pub kin_options: Vec<String>,
+    pub profession_options: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RulesetRevision {
+    pub id: String,
+    pub ruleset: Ruleset,
+}
