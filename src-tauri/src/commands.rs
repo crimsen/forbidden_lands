@@ -126,3 +126,20 @@ pub async fn remember_character(
 ) -> Result<(), String> {
     db::remember_character(&db.db, &character_id).await
 }
+
+#[tauri::command]
+pub async fn load_setting(
+    db: State<'_, Db>,
+    key: String,
+) -> Result<Option<String>, String> {
+    db::load_setting(&db.db, &key).await
+}
+
+#[tauri::command]
+pub async fn save_setting(
+    db: State<'_, Db>,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    db::save_setting(&db.db, &key, &value).await
+}

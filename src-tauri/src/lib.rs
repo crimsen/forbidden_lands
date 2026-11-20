@@ -41,7 +41,9 @@ pub fn run() {
             commands::create_character,
             commands::ensure_character,
             commands::delete_character,
-            commands::remember_character
+            commands::remember_character,
+            commands::load_setting,
+            commands::save_setting
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

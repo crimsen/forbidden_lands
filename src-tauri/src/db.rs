@@ -12,7 +12,7 @@ use sea_orm::{
 };
 
 use crate::entity::{
-    character, character_picture, meta, revision, ruleset_revision,
+    character, character_picture, meta, revision, ruleset_revision, settings,
 };
 use crate::migration::{Migrator, MigratorTrait};
 use crate::model::{
@@ -348,6 +348,39 @@ async fn meta_set(
     Ok(())
 }
 
+/// Liest eine app-weite Einstellung (JSON) oder null.
+pub async fn load_setting(
+    db: &DatabaseConnection,
+    key: &str,
+) -> Result<Option<String>, String> {
+    settings::Entity::find_by_id(key.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())
+        .map(|row| row.map(|model| model.value))
+}
+
+/// Schreibt eine app-weite Einstellung (JSON).
+pub async fn save_setting(
+    db: &DatabaseConnection,
+    key: &str,
+    value: &str,
+) -> Result<(), String> {
+    settings::Entity::delete_by_id(key.to_owned())
+        .exec(db)
+        .await
+        .map_err(|error| error.to_string())?;
+
+    settings::ActiveModel {
+        key: Set(key.to_owned()),
+        value: Set(value.to_owned()),
+    }
+    .insert(db)
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
 fn now_millis() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -563,6 +596,26 @@ mod tests {
         let ruleset: Ruleset = serde_json::from_str(json).unwrap();
 
         assert_eq!(ruleset.items[0].rarity, None);
+    }
+
+    #[tokio::test]
+    async fn settings_round_trip() {
+        let db = memory_db().await;
+        assert!(load_setting(&db, "layout").await.unwrap().is_none());
+
+        save_setting(&db, "layout", r#"[{"id":"attributes","span":4}]"#)
+            .await
+            .unwrap();
+        assert_eq!(
+            load_setting(&db, "layout").await.unwrap(),
+            Some(r#"[{"id":"attributes","span":4}]"#.to_string())
+        );
+
+        save_setting(&db, "layout", "[]").await.unwrap();
+        assert_eq!(
+            load_setting(&db, "layout").await.unwrap(),
+            Some("[]".to_string())
+        );
     }
 
     #[tokio::test]
