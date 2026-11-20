@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import { ATTRIBUTES } from "./index";
+import {
+  AGE_STEPS,
+  ageOptionsFor,
+  attributeCap,
+  attributeViolations,
+  KIN_AGE_RANGES,
+  KIN_ATTRIBUTES,
+  PROFESSIONS,
+  professionSkills,
+  skillCap,
+  skillViolations,
+  startingReputation,
+  talentViolations
+} from "./creation";
+
+describe("Erschaffungsdaten", () => {
+  it("kennt Hauptattribut und Altersgrenzen für jedes Volk", () => {
+    for (const kin of Object.keys(KIN_ATTRIBUTES)) {
+      expect(KIN_ATTRIBUTES[kin]).toBeTruthy();
+      expect(KIN_AGE_RANGES[kin]).toBeDefined();
+      expect(ATTRIBUTES).toContain(KIN_ATTRIBUTES[kin]);
+    }
+  });
+
+  it("kennt acht Berufe mit je fünf gültigen Fertigkeiten", () => {
+    expect(PROFESSIONS).toHaveLength(8);
+    for (const profession of PROFESSIONS) {
+      expect(profession.skills).toHaveLength(5);
+      expect(ATTRIBUTES).toContain(profession.attribute);
+    }
+    expect(professionSkills("Kämpfer")).toHaveLength(5);
+    expect(professionSkills("GibtEsNicht")).toEqual([]);
+  });
+
+  it("setzt Punkte und Startreputation je Alter", () => {
+    expect(AGE_STEPS.Jung.attributePoints).toBe(15);
+    expect(AGE_STEPS.Erwachsen.attributePoints).toBe(14);
+    expect(AGE_STEPS.Alt.attributePoints).toBe(13);
+    expect(startingReputation("Jung")).toBe(0);
+    expect(startingReputation("Erwachsen")).toBe(1);
+    expect(startingReputation("Alt")).toBe(2);
+  });
+
+  it("lässt Elfen nur erwachsen zu", () => {
+    expect(ageOptionsFor("Elfen")).toEqual(["Erwachsen"]);
+    expect(ageOptionsFor("Menschen")).toHaveLength(3);
+  });
+});
+
+describe("Attributgrenzen", () => {
+  it("erlaubt 6, wenn Volk und Beruf dasselbe Hauptattribut haben", () => {
+    expect(attributeCap("Zwerge", "Kämpfer", "Stärke")).toBe(6);
+    expect(attributeCap("Elfen", "Jäger", "Geschicklichkeit")).toBe(6);
+  });
+
+  it("erlaubt 5 nur für das Hauptattribut von Volk oder Beruf", () => {
+    expect(attributeCap("Zwerge", "Zauberer", "Stärke")).toBe(5);
+    expect(attributeCap("Zwerge", "Zauberer", "Verstand")).toBe(5);
+    expect(attributeCap("Zwerge", "Zauberer", "Empathie")).toBe(4);
+  });
+
+  it("meldet nichts bei einer regelkonformen Verteilung", () => {
+    const values = { Stärke: 5, Geschicklichkeit: 4, Verstand: 3, Empathie: 2 };
+
+    expect(
+      attributeViolations("Zwerge", "Kämpfer", "Erwachsen", values)
+    ).toEqual([]);
+  });
+
+  it("meldet Grenzverstöße und eine falsche Punktzahl", () => {
+    const values = { Stärke: 7, Geschicklichkeit: 1, Verstand: 2, Empathie: 2 };
+
+    const violations = attributeViolations(
+      "Zwerge",
+      "Kämpfer",
+      "Erwachsen",
+      values
+    );
+
+    expect(violations).toHaveLength(3);
+    expect(violations.some(text => text.startsWith("Stärke: 7"))).toBe(true);
+    expect(
+      violations.some(text => text.startsWith("Geschicklichkeit: 1"))
+    ).toBe(true);
+    expect(violations.some(text => text.includes("12 von 14"))).toBe(true);
+  });
+});
+
+describe("Fertigkeitsgrenzen", () => {
+  it("erlaubt Berufsfertigkeiten bis 3, alle anderen bis 1", () => {
+    expect(skillCap("Kämpfer", "Kraft")).toBe(3);
+    expect(skillCap("Kämpfer", "Heimlichkeit")).toBe(1);
+  });
+
+  it("meldet zu hohe Fertigkeiten und eine falsche Punktzahl", () => {
+    const violations = skillViolations("Kämpfer", "Erwachsen", {
+      Kraft: 4,
+      Heimlichkeit: 2
+    });
+
+    expect(violations.some(text => text.startsWith("Kraft: 4"))).toBe(true);
+    expect(violations.some(text => text.startsWith("Heimlichkeit: 2"))).toBe(
+      true
+    );
+    expect(violations.some(text => text.includes("6 von 10"))).toBe(true);
+  });
+});
+
+describe("Talentgrenzen", () => {
+  it("verlangt ein Berufstalent", () => {
+    expect(talentViolations("Erwachsen", false, [])).toContain(
+      "Kein Berufstalent gewählt."
+    );
+  });
+
+  it("prüft die verbrauchten allgemeinen Talentpunkte", () => {
+    expect(talentViolations("Erwachsen", true, [])).toContain(
+      "0 von 2 allgemeinen Talentpunkten — 2 übrig."
+    );
+    expect(
+      talentViolations("Erwachsen", true, [
+        { name: "Axtkämpfer", level: 2 },
+        { name: "Bogner", level: 1 }
+      ])
+    ).toContain("3 von 2 allgemeinen Talentpunkten — 1 zu viel.");
+  });
+
+  it("erlaubt höchstens Startstufe 2", () => {
+    expect(
+      talentViolations("Alt", true, [{ name: "Axtkämpfer", level: 3 }])
+    ).toContain("Axtkämpfer: Stufe 3 — höchstens 2.");
+  });
+});
