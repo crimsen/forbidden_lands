@@ -62,8 +62,8 @@ export const emptyGearSet = (): GearSet => ({
 /** Überträgt die Spielwerte einer Tierart auf ein Reittier (frischer Schaden). */
 export const applyAnimalStats = (mount: MountState, animal: Animal) => {
   mount.animalName = animal.name;
-  mount.strength = { value: animal.strength, health: animal.strength };
-  mount.agility = { value: animal.agility, health: animal.agility };
+  mount.strength = { value: animal.strength, health: 0 };
+  mount.agility = { value: animal.agility, health: 0 };
   mount.movement = animal.movement;
   mount.skills = animal.skills;
   mount.attack = animal.attack;

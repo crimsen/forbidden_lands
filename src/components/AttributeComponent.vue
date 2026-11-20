@@ -12,7 +12,7 @@
     />
     <div v-for="star in modelValue.value" :key="star">
       <q-checkbox
-        :model-value="modelValue.health >= star"
+        :model-value="star > modelValue.health"
         checked-icon="mdi-star-circle"
         unchecked-icon="mdi-star-circle-outline"
         @click="onClick(star)"
@@ -37,11 +37,8 @@ defineProps<{ editing: boolean }>();
 
 const modelValue = defineModel<Attribute>({ required: true });
 
-const onClick = (value: number) => {
-  if (value <= modelValue.value.health) {
-    modelValue.value.health -= 1;
-  } else {
-    modelValue.value.health += 1;
-  }
+// health zählt den erlittenen Schaden: 0 = gesund, jeder Stern darüber ist leer.
+const onClick = (star: number) => {
+  modelValue.value.health = star > modelValue.value.health ? star : star - 1;
 };
 </script>
