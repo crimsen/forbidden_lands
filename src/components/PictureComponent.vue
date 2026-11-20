@@ -1,6 +1,11 @@
 <template>
   <div class="sheet-portrait">
-    <q-img :src="store.picture" ratio="1" class="bg-grey-3 rounded-borders">
+    <q-img
+      :src="store.picture"
+      ratio="1"
+      fit="contain"
+      class="bg-grey-3 rounded-borders"
+    >
       <template #error>
         <div class="absolute-full flex flex-center text-grey-6">Kein Bild</div>
       </template>
