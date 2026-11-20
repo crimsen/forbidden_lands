@@ -94,6 +94,7 @@ export const useCharacterStore = defineStore("character", () => {
   const spellbook = ref<string[]>([]);
   const notes = ref("");
   const money = ref({ gold: 0, silver: 0, copper: 0 });
+  const collapsedPanels = ref<string[]>([]);
 
   /** Setzt alles auf die Regelwerk-Defaults zurück (für einen neuen Charakter). */
   const reset = () => {
@@ -116,6 +117,7 @@ export const useCharacterStore = defineStore("character", () => {
     spellbook.value = [];
     notes.value = "";
     money.value = { gold: 0, silver: 0, copper: 0 };
+    collapsedPanels.value = [];
   };
 
   /** Überträgt das Ergebnis des Erstellungs-Wizards auf den Charakter. */
@@ -544,6 +546,12 @@ export const useCharacterStore = defineStore("character", () => {
     spellbook.value = spellbook.value.filter(name => name !== spellName);
   };
 
+  const togglePanel = (panelId: string) => {
+    collapsedPanels.value = collapsedPanels.value.includes(panelId)
+      ? collapsedPanels.value.filter(id => id !== panelId)
+      : [...collapsedPanels.value, panelId];
+  };
+
   // Traglast des Charakters: doppelte Stärke + Talent-Bonus
   const capacity = computed(() => {
     const strength = attributes.value["Stärke"]?.value ?? 0;
@@ -579,6 +587,8 @@ export const useCharacterStore = defineStore("character", () => {
     spellbook,
     notes,
     money,
+    collapsedPanels,
+    togglePanel,
     kinTalent,
     magicRanks,
     castableSpells,

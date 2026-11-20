@@ -50,6 +50,7 @@ describe("character store", () => {
     });
     store.addMount();
     store.attributes["Stärke"]!.value = 3;
+    store.togglePanel("weapons");
 
     store.reset();
 
@@ -61,6 +62,7 @@ describe("character store", () => {
     expect(store.reputation).toBe(0);
     expect(store.talents).toHaveLength(0);
     expect(store.mounts).toHaveLength(0);
+    expect(store.collapsedPanels).toEqual([]);
     expect(store.attributes["Stärke"]!.value).toBe(0);
     expect(store.skills.length).toBeGreaterThan(0);
     expect(
@@ -494,6 +496,16 @@ describe("character store", () => {
 
     store.removeFromSpellbook("Magie entdecken");
     expect(store.spellbook).toEqual([]);
+  });
+
+  it("toggles collapsed panels", () => {
+    const store = useCharacterStore();
+
+    expect(store.collapsedPanels).toEqual([]);
+    store.togglePanel("weapons");
+    expect(store.collapsedPanels).toEqual(["weapons"]);
+    store.togglePanel("weapons");
+    expect(store.collapsedPanels).toEqual([]);
   });
 
   it("shows spells only up to the magic talent rank", () => {

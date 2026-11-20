@@ -162,6 +162,9 @@ pub struct CharacterState {
     pub spellbook: Vec<String>,
     pub notes: String,
     pub money: Money,
+    /// Panel-IDs, die auf dem Bogen eingeklappt sind; fehlt in alten Revisionen.
+    #[serde(default)]
+    pub collapsed_panels: Vec<String>,
 }
 
 /// Kurzeintrag für die Charakterliste.

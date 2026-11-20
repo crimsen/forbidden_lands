@@ -29,6 +29,8 @@ export interface CharacterState {
   spellbook: string[];
   notes: string;
   money: Money;
+  /** Panel-IDs, die auf dem Bogen eingeklappt sind. */
+  collapsedPanels: string[];
 }
 
 /**

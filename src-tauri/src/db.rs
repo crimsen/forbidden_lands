@@ -485,6 +485,7 @@ mod tests {
                 silver: 0,
                 copper: 0,
             },
+            collapsed_panels: vec![],
         }
     }
 
@@ -598,6 +599,7 @@ mod tests {
         assert_eq!(state.pride, "");
         assert_eq!(state.dark_secret, "");
         assert_eq!(state.reputation, 0);
+        assert!(state.collapsed_panels.is_empty());
     }
 
     #[test]
