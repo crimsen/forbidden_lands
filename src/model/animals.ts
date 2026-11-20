@@ -82,7 +82,8 @@ export const ANIMALS: Animal[] = [
     attack: "Tritt",
     damage: "1 stumpfer Schlag",
     rideable: true,
-    description: "Die Spielwerte finden sich auf Seite 126 im Spielleiter-Handbuch.",
+    description:
+      "Die Spielwerte finden sich auf Seite 126 im Spielleiter-Handbuch.",
     price: "2 Gold",
     rarity: "Unüblich"
   },
@@ -95,7 +96,8 @@ export const ANIMALS: Animal[] = [
     attack: "Tritt",
     damage: "1 stumpfer Schlag",
     rideable: true,
-    description: "Die Spielwerte finden sich auf Seite 126 im Spielleiter-Handbuch.",
+    description:
+      "Die Spielwerte finden sich auf Seite 126 im Spielleiter-Handbuch.",
     price: "8 Gold",
     rarity: "Selten"
   },
@@ -108,7 +110,8 @@ export const ANIMALS: Animal[] = [
     attack: "Tritt",
     damage: "1 stumpfer Schlag",
     rideable: true,
-    description: "Die Spielwerte finden sich auf Seite 126 im Spielleiter-Handbuch.",
+    description:
+      "Die Spielwerte finden sich auf Seite 126 im Spielleiter-Handbuch.",
     price: "6 Silber",
     rarity: "Häufig"
   },

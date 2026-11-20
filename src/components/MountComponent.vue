@@ -65,10 +65,7 @@
         </div>
       </div>
 
-      <div
-        v-if="descriptionOf(mount)"
-        class="text-caption text-grey-6 q-mb-xs"
-      >
+      <div v-if="descriptionOf(mount)" class="text-caption text-grey-6 q-mb-xs">
         {{ descriptionOf(mount) }}
       </div>
 

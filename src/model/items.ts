@@ -107,7 +107,13 @@ export const ITEMS: GearItem[] = [
     "Häufig",
     "Ausrüstungsbonus +1 auf Heilen."
   ),
-  item("Lampenöl", "Leicht", "2 Kupfer", "Häufig", "Hält einen Tagesabschnitt."),
+  item(
+    "Lampenöl",
+    "Leicht",
+    "2 Kupfer",
+    "Häufig",
+    "Hält einen Tagesabschnitt."
+  ),
   item(
     "Tinte/Feder",
     "Winzig",
@@ -252,7 +258,13 @@ export const ITEMS: GearItem[] = [
     "Unüblich",
     "Kann als Zauberkomponente genutzt werden."
   ),
-  item("Kreide", "Winzig", "2 Kupfer", "Häufig", "Kann von Symbolisten genutzt werden."),
+  item(
+    "Kreide",
+    "Winzig",
+    "2 Kupfer",
+    "Häufig",
+    "Kann von Symbolisten genutzt werden."
+  ),
   item(
     "Landkarte",
     "Winzig",
@@ -375,7 +387,13 @@ export const ITEMS: GearItem[] = [
   ),
   item("Tunika", "–", "1 Silber", "Häufig"),
   item("Umhang", "–", "2 Silber", "Unüblich"),
-  item("Stiefel", "–", "3 Silber", "Unüblich", "Ausrüstungsbonus +2 beim Marschieren."),
+  item(
+    "Stiefel",
+    "–",
+    "3 Silber",
+    "Unüblich",
+    "Ausrüstungsbonus +2 beim Marschieren."
+  ),
   item(
     "Gürtelschnalle, Silber",
     "–",
