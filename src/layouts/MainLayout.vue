@@ -1,5 +1,90 @@
 <template>
   <q-layout view="lHh Lpr lFf">
+    <q-header class="bg-primary text-white">
+      <q-toolbar>
+        <q-btn
+          flat
+          round
+          dense
+          icon="mdi-menu"
+          aria-label="Menü"
+          @click="drawer = !drawer"
+        />
+        <q-toolbar-title>Verbotene Lande</q-toolbar-title>
+      </q-toolbar>
+    </q-header>
+
+    <q-drawer
+      v-model="drawer"
+      side="left"
+      bordered
+      :width="280"
+      :breakpoint="700"
+    >
+      <q-list>
+        <q-item-label header>Charaktere</q-item-label>
+
+        <q-item
+          v-for="entry in characters.items"
+          :key="entry.id"
+          clickable
+          :active="entry.id === characters.currentId"
+          @click="open(entry.id)"
+        >
+          <q-item-section avatar>
+            <q-icon name="mdi-account-outline" />
+          </q-item-section>
+          <q-item-section>{{ entry.name || "Neuer Charakter" }}</q-item-section>
+          <q-item-section side>
+            <q-btn
+              dense
+              flat
+              round
+              size="sm"
+              icon="mdi-delete"
+              color="negative"
+              @click.stop="askRemove(entry)"
+            >
+              <q-tooltip>Charakter löschen</q-tooltip>
+            </q-btn>
+          </q-item-section>
+        </q-item>
+
+        <q-item clickable @click="create">
+          <q-item-section avatar>
+            <q-icon name="mdi-plus" />
+          </q-item-section>
+          <q-item-section>Neuer Charakter</q-item-section>
+        </q-item>
+
+        <q-separator class="q-my-sm" />
+
+        <q-item disable>
+          <q-item-section avatar>
+            <q-icon name="mdi-cloud-outline" />
+          </q-item-section>
+          <q-item-section>
+            <q-item-label>Einstellungen</q-item-label>
+            <q-item-label caption>Synchronisation folgt später</q-item-label>
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </q-drawer>
+
+    <q-dialog v-model="confirming">
+      <q-card style="min-width: 280px">
+        <q-card-section class="text-subtitle1">
+          Charakter löschen?
+        </q-card-section>
+        <q-card-section class="q-pt-none text-body2">
+          „{{ pending?.name || "Neuer Charakter" }}“ verschwindet aus der Liste.
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Abbrechen" v-close-popup />
+          <q-btn color="negative" label="Löschen" @click="removeConfirmed" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <q-page-container>
       <router-view />
@@ -8,4 +93,33 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from "vue";
+import type { CharacterSummary } from "@/model/character";
+import { useCharactersStore } from "@/stores/characters";
+
+const characters = useCharactersStore();
+
+const drawer = ref(false);
+const confirming = ref(false);
+const pending = ref<CharacterSummary | null>(null);
+
+const open = (characterId: string) => {
+  drawer.value = false;
+  void characters.open(characterId);
+};
+
+const create = () => {
+  drawer.value = false;
+  void characters.create();
+};
+
+const askRemove = (entry: CharacterSummary) => {
+  pending.value = entry;
+  confirming.value = true;
+};
+
+const removeConfirmed = () => {
+  confirming.value = false;
+  if (pending.value) void characters.remove(pending.value.id);
+};
 </script>
