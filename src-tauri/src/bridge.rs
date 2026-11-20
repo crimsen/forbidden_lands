@@ -154,7 +154,10 @@ async fn handle<R: tauri::Runtime>(
                 }
                 let text = message.into_text()?.to_string();
                 match serde_json::from_str::<Value>(&text) {
-                    Ok(value) => app.emit("bridge:message", value)?,
+                    Ok(value) => {
+                        log::info!("Bridge: Nachricht von der Extension: {text}");
+                        app.emit("bridge:message", value)?;
+                    }
                     Err(error) => log::warn!("Bridge: ungültiges JSON ({error}): {text}"),
                 }
             }
@@ -191,6 +194,7 @@ pub fn bridge_roll(
     label: String,
 ) -> Result<String, String> {
     let id = uuid::Uuid::new_v4().to_string();
+    log::info!("Bridge: Wurf {id} gesendet ({label}): {notation}");
     let message = json!({"v": 1, "type": "roll", "id": id, "notation": notation, "label": label});
     state.send(message.to_string())?;
     Ok(id)

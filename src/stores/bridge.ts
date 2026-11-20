@@ -27,6 +27,7 @@ export const useBridgeStore = defineStore("bridge", () => {
     void deps.bridge
       .listen(
         message => {
+          console.log("[bridge] Nachricht", message.type, message.id, message);
           last.value = message;
           const resolve = message.id ? pending.get(message.id) : undefined;
           if (resolve && message.id) {
@@ -34,7 +35,10 @@ export const useBridgeStore = defineStore("bridge", () => {
             resolve(message);
           }
         },
-        value => (connected.value = value)
+        value => {
+          console.log("[bridge] Status", value);
+          connected.value = value;
+        }
       )
       .catch(cause => (error.value = `Bridge-Listener: ${String(cause)}`));
   };
@@ -57,9 +61,11 @@ export const useBridgeStore = defineStore("bridge", () => {
     }
     try {
       const id = await deps.bridge.roll(notation, label);
+      console.log("[bridge] Wurf gesendet", id, notation, label);
       error.value = "";
       return await new Promise<BridgeMessage | null>(resolve => {
         const timer = setTimeout(() => {
+          console.warn("[bridge] Timeout für Wurf", id);
           pending.delete(id);
           error.value = "Die Extension hat nicht geantwortet.";
           resolve(null);
@@ -67,17 +73,20 @@ export const useBridgeStore = defineStore("bridge", () => {
         pending.set(id, message => {
           clearTimeout(timer);
           if (message.type === "roll-error") {
+            console.warn("[bridge] Wurffehler", message);
             error.value =
               typeof message.message === "string"
                 ? message.message
                 : "Der Wurf ist fehlgeschlagen.";
             resolve(null);
           } else {
+            console.log("[bridge] Ergebnis für Wurf", id, message);
             resolve(message);
           }
         });
       });
     } catch (cause) {
+      console.error("[bridge] Senden fehlgeschlagen", cause);
       error.value = String(cause);
       return null;
     }

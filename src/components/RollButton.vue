@@ -203,11 +203,13 @@ const submit = async () => {
     label.value
   );
   loading.value = false;
+  console.log("[roll] Antwort", JSON.stringify(message, null, 2));
   if (!message) {
     notice.value = bridge.error || "Der Wurf ist fehlgeschlagen.";
     return;
   }
   result.value = message.result ?? null;
+  console.log("[roll] Ergebnis", result.value);
   if (!result.value) notice.value = "Die Antwort enthielt kein Ergebnis.";
 };
 </script>
