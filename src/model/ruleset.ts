@@ -20,7 +20,7 @@ export interface SkillTemplate {
 }
 
 /** Wird erhöht, sobald sich die Kataloge ändern → neue Revision beim Start. */
-export const SEED_RULESET_VERSION = 2;
+export const SEED_RULESET_VERSION = 3;
 
 /** Alle Stammdaten (Regelwerk) an einer Stelle: reine Daten, keine Regeln. */
 export interface Ruleset {

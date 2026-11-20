@@ -817,7 +817,7 @@ const GENERAL_TALENTS: Talent[] = [
       {
         level: 1,
         effect:
-          "Bis zu W6 Einheiten Gemüse, Fleisch oder Fisch zu Nahrung (Feuer und ein Tagesabschnitt; in einer Küche bis zwölf). Wer davon isst, erhält 1 verlorenen Empathiepunkt zurück."
+          "Du kannst bis zu W6 Einheiten Gemüse, Fleisch oder Fisch in Nahrung umwandeln. Kochen benötigt ein Feuer und einen Tagesabschnitt; in einer richtigen Küche kannst du pro Tagesabschnitt bis zu zwölf Einheiten verarbeiten. Das Gericht ist so köstlich, dass jeder, der davon isst, sofort 1 verlorenen Empathiepunkt zurückerhält."
       }
     ]
   },
