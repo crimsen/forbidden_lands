@@ -127,6 +127,7 @@
 import { computed } from "vue";
 import type { QTableColumn } from "quasar";
 import { listGear, type CarrierOption, type MountState } from "@/model/gear";
+import { rideableAnimals } from "@/model/animals";
 import { useCharacterStore } from "@/stores/character";
 import { useCatalogStore } from "@/stores/catalog";
 
@@ -135,7 +136,9 @@ defineProps<{ editing: boolean }>();
 const store = useCharacterStore();
 const catalog = useCatalogStore();
 
-const animalNames = computed(() => catalog.animals.map(animal => animal.name));
+const animalNames = computed(() =>
+  rideableAnimals(catalog.animals).map(animal => animal.name)
+);
 
 const carriers = computed<CarrierOption[]>(() => [
   { label: "Charakter", value: "character" },

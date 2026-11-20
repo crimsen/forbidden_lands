@@ -443,10 +443,12 @@ export const useCharacterStore = defineStore("character", () => {
   };
 
   const addMount = () => {
+    const animal =
+      catalog.animals.find(row => row.rideable) ?? catalog.animals[0];
     mounts.value.push({
       id: crypto.randomUUID(),
       name: "",
-      animalName: catalog.animals[0]?.name ?? "",
+      animalName: animal?.name ?? "",
       gear: emptyGearSet()
     });
   };

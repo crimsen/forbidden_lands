@@ -176,6 +176,14 @@ pub struct Animal {
     pub movement: i64,
     pub attack: String,
     pub damage: String,
+    #[serde(default)]
+    pub rideable: bool,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub price: Option<String>,
+    #[serde(default)]
+    pub rarity: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
