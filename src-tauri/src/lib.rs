@@ -4,9 +4,11 @@ pub mod entity;
 pub mod migration;
 pub mod model;
 
+use std::path::PathBuf;
+
 use tauri::Manager;
 
-use db::Db;
+use db::{portable_base, resolve_data_dir, Db};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -20,7 +22,11 @@ pub fn run() {
                 )?;
             }
 
-            let dir = app.path().app_data_dir()?;
+            let dir = resolve_data_dir(
+                std::env::var_os("FORBIDDEN_LANDS_DATA_DIR").map(PathBuf::from),
+                portable_base(),
+                app.path().app_data_dir()?,
+            );
             std::fs::create_dir_all(&dir)?;
             let connection = tauri::async_runtime::block_on(db::connect(
                 &dir.join("forbidden-lands.db"),

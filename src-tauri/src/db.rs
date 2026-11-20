@@ -3,7 +3,7 @@
 //! Das Frontend kennt keine Datenbank; es ruft ausschließlich die Commands in
 //! `commands.rs` auf. `id`, `seq`, `device_id` und `created_at` entstehen hier.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use sea_orm::{
@@ -18,6 +18,38 @@ use crate::migration::{Migrator, MigratorTrait};
 use crate::model::{
     CharacterState, CharacterSummary, Ruleset, RulesetRevision,
 };
+
+/// Datei, die eine portable Installation neben der Exe/AppImage markiert.
+const PORTABLE_MARKER: &str = "portable";
+
+/// Basis einer portablen Installation: neben der AppImage-Datei bzw. der Exe.
+pub(crate) fn portable_base() -> Option<PathBuf> {
+    std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .and_then(|path| path.parent().map(Path::to_path_buf))
+        .or_else(|| {
+            std::env::current_exe()
+                .ok()
+                .and_then(|path| path.parent().map(Path::to_path_buf))
+        })
+}
+
+/// Wählt das Datenverzeichnis: explizit, portabel neben der App oder AppData.
+pub(crate) fn resolve_data_dir(
+    explicit: Option<PathBuf>,
+    portable_base: Option<PathBuf>,
+    fallback: PathBuf,
+) -> PathBuf {
+    if let Some(dir) = explicit {
+        return dir;
+    }
+    if let Some(base) = portable_base {
+        if base.join(PORTABLE_MARKER).exists() {
+            return base.join("data");
+        }
+    }
+    fallback
+}
 
 /// Geteilte Verbindung zur Datenbank (als Tauri-State verwaltet).
 pub struct Db {
@@ -678,5 +710,37 @@ mod tests {
         let stored = load_ruleset(&db).await.unwrap().unwrap();
         assert_eq!(stored.id, id);
         assert_eq!(stored.ruleset.consumables, vec!["Nahrung".to_string()]);
+    }
+
+    #[test]
+    fn portable_marker_places_the_database_next_to_the_app() {
+        let base = std::env::temp_dir()
+            .join(format!("forbidden-lands-portable-{}", std::process::id()));
+        std::fs::create_dir_all(&base).expect("temp dir");
+        std::fs::write(base.join(PORTABLE_MARKER), "").expect("marker");
+
+        let fallback = PathBuf::from("fallback");
+        assert_eq!(
+            resolve_data_dir(None, Some(base.clone()), fallback.clone()),
+            base.join("data")
+        );
+        assert_eq!(
+            resolve_data_dir(
+                Some(PathBuf::from("explicit")),
+                Some(base.clone()),
+                fallback.clone()
+            ),
+            PathBuf::from("explicit")
+        );
+
+        std::fs::remove_file(base.join(PORTABLE_MARKER))
+            .expect("remove marker");
+        assert_eq!(
+            resolve_data_dir(None, Some(base.clone()), fallback.clone()),
+            fallback
+        );
+        assert_eq!(resolve_data_dir(None, None, fallback.clone()), fallback);
+
+        std::fs::remove_dir_all(base).expect("cleanup");
     }
 }
