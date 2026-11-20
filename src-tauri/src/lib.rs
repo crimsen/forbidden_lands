@@ -22,10 +22,10 @@ pub fn run() {
 
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let pool = tauri::async_runtime::block_on(db::connect(
+            let connection = tauri::async_runtime::block_on(db::connect(
                 &dir.join("forbidden-lands.db"),
             ))?;
-            app.manage(Db { pool });
+            app.manage(Db { db: connection });
 
             Ok(())
         })

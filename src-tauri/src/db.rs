@@ -1,196 +1,163 @@
-//! SQLite-Zugriff über `sqlx` — der einzige Ort im Projekt mit SQL.
+//! Datenbankzugriff über SeaORM — der einzige Ort im Projekt mit Datenbankcode.
 //!
-//! Das Frontend kennt kein SQL; es ruft ausschließlich die Commands in
+//! Das Frontend kennt keine Datenbank; es ruft ausschließlich die Commands in
 //! `commands.rs` auf. `id`, `seq`, `device_id` und `created_at` entstehen hier.
 
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, Database, DatabaseConnection, DbErr,
+    EntityTrait, QueryFilter, QueryOrder, Set,
+};
 
+use crate::entity::{meta, revision, ruleset_revision};
+use crate::migration::{Migrator, MigratorTrait};
 use crate::model::{CharacterState, Ruleset, RulesetRevision};
 
 /// Geteilte Verbindung zur Datenbank (als Tauri-State verwaltet).
 pub struct Db {
-    pub pool: SqlitePool,
+    pub db: DatabaseConnection,
 }
 
-/// Öffnet (bzw. erstellt) die Datenbank und legt das Schema an.
-pub async fn connect(path: &Path) -> Result<SqlitePool, sqlx::Error> {
-    let options = SqliteConnectOptions::new()
-        .filename(path)
-        .create_if_missing(true);
-    let pool = SqlitePoolOptions::new()
-        .max_connections(1)
-        .connect_with(options)
-        .await?;
-    init_schema(&pool).await?;
-    Ok(pool)
-}
-
-async fn init_schema(pool: &SqlitePool) -> Result<(), sqlx::Error> {
-    sqlx::query("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-        .execute(pool)
-        .await?;
-    sqlx::query(
-        "CREATE TABLE IF NOT EXISTS revision (
-            id TEXT PRIMARY KEY,
-            character_id TEXT NOT NULL,
-            seq INTEGER NOT NULL,
-            device_id TEXT NOT NULL,
-            ruleset_revision_id TEXT,
-            created_at INTEGER NOT NULL,
-            payload TEXT NOT NULL,
-            UNIQUE (character_id, seq)
-        )",
-    )
-    .execute(pool)
-    .await?;
-    sqlx::query(
-        "CREATE TABLE IF NOT EXISTS ruleset_revision (
-            id TEXT PRIMARY KEY,
-            seq INTEGER NOT NULL UNIQUE,
-            device_id TEXT NOT NULL,
-            created_at INTEGER NOT NULL,
-            payload TEXT NOT NULL
-        )",
-    )
-    .execute(pool)
-    .await?;
-    Ok(())
+/// Öffnet (bzw. erstellt) die Datenbank und zieht ausstehende Migrationen nach.
+pub async fn connect(path: &Path) -> Result<DatabaseConnection, DbErr> {
+    let url = format!("sqlite://{}?mode=rwc", path.display());
+    let db = Database::connect(url).await?;
+    Migrator::up(&db, None).await?;
+    Ok(db)
 }
 
 /// Liest einen meta-Wert oder legt ihn einmalig als neue UUID an.
 pub async fn meta_get_or_create(
-    pool: &SqlitePool,
+    db: &DatabaseConnection,
     key: &str,
 ) -> Result<String, String> {
-    let existing: Option<(String,)> =
-        sqlx::query_as("SELECT value FROM meta WHERE key = ?")
-            .bind(key)
-            .fetch_optional(pool)
-            .await
-            .map_err(|error| error.to_string())?;
-    if let Some((value,)) = existing {
-        return Ok(value);
+    if let Some(row) = meta::Entity::find_by_id(key.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())?
+    {
+        return Ok(row.value);
     }
 
     let id = uuid::Uuid::new_v4().to_string();
-    sqlx::query(
-        "INSERT INTO meta (key, value) VALUES (?, ?)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    )
-    .bind(key)
-    .bind(&id)
-    .execute(pool)
+    meta::ActiveModel {
+        key: Set(key.to_owned()),
+        value: Set(id.clone()),
+    }
+    .insert(db)
     .await
     .map_err(|error| error.to_string())?;
     Ok(id)
 }
 
 pub async fn load_character(
-    pool: &SqlitePool,
+    db: &DatabaseConnection,
     character_id: &str,
 ) -> Result<Option<CharacterState>, String> {
-    let row: Option<(String,)> = sqlx::query_as(
-        "SELECT payload FROM revision WHERE character_id = ? ORDER BY seq DESC LIMIT 1",
-    )
-    .bind(character_id)
-    .fetch_optional(pool)
-    .await
-    .map_err(|error| error.to_string())?;
+    let row = latest_revision(db, character_id).await?;
 
-    row.map(|(payload,)| {
-        serde_json::from_str(&payload).map_err(|error| error.to_string())
+    row.map(|model| {
+        serde_json::from_str(&model.payload).map_err(|error| error.to_string())
     })
     .transpose()
 }
 
 pub async fn append_character_revision(
-    pool: &SqlitePool,
+    db: &DatabaseConnection,
     device_id: &str,
     character_id: &str,
     ruleset_revision_id: Option<&str>,
     state: &CharacterState,
 ) -> Result<(), String> {
-    let (next_seq,): (i64,) = sqlx::query_as(
-        "SELECT COALESCE(MAX(seq), 0) + 1 FROM revision WHERE character_id = ?",
-    )
-    .bind(character_id)
-    .fetch_one(pool)
-    .await
-    .map_err(|error| error.to_string())?;
-
+    let seq = latest_revision(db, character_id)
+        .await?
+        .map(|model| model.seq + 1)
+        .unwrap_or(1);
     let payload =
         serde_json::to_string(state).map_err(|error| error.to_string())?;
 
-    sqlx::query(
-        "INSERT INTO revision
-            (id, character_id, seq, device_id, ruleset_revision_id, created_at, payload)
-         VALUES (?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(uuid::Uuid::new_v4().to_string())
-    .bind(character_id)
-    .bind(next_seq)
-    .bind(device_id)
-    .bind(ruleset_revision_id)
-    .bind(now_millis())
-    .bind(payload)
-    .execute(pool)
+    revision::ActiveModel {
+        id: Set(uuid::Uuid::new_v4().to_string()),
+        character_id: Set(character_id.to_owned()),
+        seq: Set(seq),
+        device_id: Set(device_id.to_owned()),
+        ruleset_revision_id: Set(ruleset_revision_id.map(str::to_owned)),
+        created_at: Set(now_millis()),
+        payload: Set(payload),
+    }
+    .insert(db)
     .await
     .map_err(|error| error.to_string())?;
     Ok(())
 }
 
+async fn latest_revision(
+    db: &DatabaseConnection,
+    character_id: &str,
+) -> Result<Option<revision::Model>, String> {
+    revision::Entity::find()
+        .filter(revision::Column::CharacterId.eq(character_id))
+        .order_by_desc(revision::Column::Seq)
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())
+}
+
 pub async fn load_ruleset(
-    pool: &SqlitePool,
+    db: &DatabaseConnection,
 ) -> Result<Option<RulesetRevision>, String> {
-    let row: Option<(String, String)> = sqlx::query_as(
-        "SELECT id, payload FROM ruleset_revision ORDER BY seq DESC LIMIT 1",
-    )
-    .fetch_optional(pool)
-    .await
-    .map_err(|error| error.to_string())?;
+    let row = latest_ruleset_revision(db).await?;
 
     match row {
-        Some((id, payload)) => {
-            let ruleset = serde_json::from_str(&payload)
+        Some(model) => {
+            let ruleset = serde_json::from_str(&model.payload)
                 .map_err(|error| error.to_string())?;
-            Ok(Some(RulesetRevision { id, ruleset }))
+            Ok(Some(RulesetRevision {
+                id: model.id,
+                ruleset,
+            }))
         }
         None => Ok(None),
     }
 }
 
 pub async fn append_ruleset_revision(
-    pool: &SqlitePool,
+    db: &DatabaseConnection,
     device_id: &str,
     ruleset: &Ruleset,
 ) -> Result<String, String> {
-    let (next_seq,): (i64,) = sqlx::query_as(
-        "SELECT COALESCE(MAX(seq), 0) + 1 FROM ruleset_revision",
-    )
-    .fetch_one(pool)
-    .await
-    .map_err(|error| error.to_string())?;
+    let seq = latest_ruleset_revision(db)
+        .await?
+        .map(|model| model.seq + 1)
+        .unwrap_or(1);
 
     let id = uuid::Uuid::new_v4().to_string();
     let payload =
         serde_json::to_string(ruleset).map_err(|error| error.to_string())?;
 
-    sqlx::query(
-        "INSERT INTO ruleset_revision (id, seq, device_id, created_at, payload)
-         VALUES (?, ?, ?, ?, ?)",
-    )
-    .bind(&id)
-    .bind(next_seq)
-    .bind(device_id)
-    .bind(now_millis())
-    .bind(payload)
-    .execute(pool)
+    ruleset_revision::ActiveModel {
+        id: Set(id.clone()),
+        seq: Set(seq),
+        device_id: Set(device_id.to_owned()),
+        created_at: Set(now_millis()),
+        payload: Set(payload),
+    }
+    .insert(db)
     .await
     .map_err(|error| error.to_string())?;
     Ok(id)
+}
+
+async fn latest_ruleset_revision(
+    db: &DatabaseConnection,
+) -> Result<Option<ruleset_revision::Model>, String> {
+    ruleset_revision::Entity::find()
+        .order_by_desc(ruleset_revision::Column::Seq)
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())
 }
 
 fn now_millis() -> i64 {
@@ -204,17 +171,18 @@ fn now_millis() -> i64 {
 mod tests {
     use std::collections::HashMap;
 
+    use sea_orm::ConnectOptions;
+
     use super::*;
     use crate::model::{Appearance, GearEntry, GearSet, Money, Weapon};
 
-    async fn memory_pool() -> SqlitePool {
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .expect("in-memory sqlite");
-        init_schema(&pool).await.expect("schema");
-        pool
+    async fn memory_db() -> DatabaseConnection {
+        // Eine In-Memory-DB lebt pro Verbindung, daher genau eine zulassen.
+        let mut options = ConnectOptions::new("sqlite::memory:".to_owned());
+        options.max_connections(1);
+        let db = Database::connect(options).await.expect("in-memory sqlite");
+        Migrator::up(&db, None).await.expect("migrations");
+        db
     }
 
     fn character(name: &str) -> CharacterState {
@@ -284,10 +252,10 @@ mod tests {
 
     #[tokio::test]
     async fn meta_ids_are_stable() {
-        let pool = memory_pool().await;
+        let db = memory_db().await;
 
-        let first = meta_get_or_create(&pool, "device_id").await.unwrap();
-        let second = meta_get_or_create(&pool, "device_id").await.unwrap();
+        let first = meta_get_or_create(&db, "device_id").await.unwrap();
+        let second = meta_get_or_create(&db, "device_id").await.unwrap();
 
         assert_eq!(first, second);
         assert!(!first.is_empty());
@@ -295,14 +263,14 @@ mod tests {
 
     #[tokio::test]
     async fn character_revisions_round_trip_per_character() {
-        let pool = memory_pool().await;
-        assert!(load_character(&pool, "c1").await.unwrap().is_none());
+        let db = memory_db().await;
+        assert!(load_character(&db, "c1").await.unwrap().is_none());
 
-        append_character_revision(&pool, "dev", "c1", None, &character("A"))
+        append_character_revision(&db, "dev", "c1", None, &character("A"))
             .await
             .unwrap();
         append_character_revision(
-            &pool,
+            &db,
             "dev",
             "c1",
             Some("rev-1"),
@@ -310,38 +278,33 @@ mod tests {
         )
         .await
         .unwrap();
-        append_character_revision(&pool, "dev", "c2", None, &character("C"))
+        append_character_revision(&db, "dev", "c2", None, &character("C"))
             .await
             .unwrap();
 
-        let loaded = load_character(&pool, "c1").await.unwrap().unwrap();
+        let loaded = load_character(&db, "c1").await.unwrap().unwrap();
         assert_eq!(loaded.name, "B");
         assert_eq!(loaded.character_gear.weapons[0].data.name, "Schwert");
-        assert_eq!(
-            load_character(&pool, "c2").await.unwrap().unwrap().name,
-            "C"
-        );
+        assert_eq!(load_character(&db, "c2").await.unwrap().unwrap().name, "C");
 
-        let (count,): (i64,) = sqlx::query_as(
-            "SELECT COUNT(*) FROM revision WHERE character_id = ?",
-        )
-        .bind("c1")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-        assert_eq!(count, 2);
+        let stored = revision::Entity::find()
+            .filter(revision::Column::CharacterId.eq("c1"))
+            .all(&db)
+            .await
+            .unwrap();
+        assert_eq!(stored.len(), 2);
     }
 
     #[tokio::test]
     async fn ruleset_revisions_round_trip() {
-        let pool = memory_pool().await;
-        assert!(load_ruleset(&pool).await.unwrap().is_none());
+        let db = memory_db().await;
+        assert!(load_ruleset(&db).await.unwrap().is_none());
 
-        let id = append_ruleset_revision(&pool, "dev", &ruleset())
+        let id = append_ruleset_revision(&db, "dev", &ruleset())
             .await
             .unwrap();
 
-        let stored = load_ruleset(&pool).await.unwrap().unwrap();
+        let stored = load_ruleset(&db).await.unwrap().unwrap();
         assert_eq!(stored.id, id);
         assert_eq!(stored.ruleset.consumables, vec!["Nahrung".to_string()]);
     }
