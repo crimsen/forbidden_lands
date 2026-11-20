@@ -32,6 +32,7 @@
         color="primary"
       >
         <q-step :name="0" title="Volk" :done="step > 0">
+          <RuleNote :rules="STEP_RULES.Volk" />
           <q-list>
             <q-item v-for="kin in kinOptions" :key="kin" tag="label">
               <q-item-section avatar>
@@ -49,6 +50,7 @@
         </q-step>
 
         <q-step :name="1" title="Beruf" :done="step > 1">
+          <RuleNote :rules="STEP_RULES.Beruf" />
           <q-list>
             <q-item
               v-for="profession in PROFESSIONS"
@@ -74,6 +76,7 @@
         </q-step>
 
         <q-step :name="2" title="Alter" :done="step > 2">
+          <RuleNote :rules="STEP_RULES.Alter" />
           <div v-if="ageRange" class="text-caption text-grey-6 q-mb-sm">
             Altersgrenzen ({{ draft.kin }}): jung {{ ageRange.young }} ·
             erwachsen {{ ageRange.grown }} · alt {{ ageRange.old }}
@@ -97,6 +100,7 @@
         </q-step>
 
         <q-step :name="3" title="Attribute" :done="step > 3">
+          <RuleNote :rules="STEP_RULES.Attribute" />
           <div
             class="text-caption q-mb-sm"
             :class="
@@ -144,6 +148,7 @@
         </q-step>
 
         <q-step :name="4" title="Fertigkeiten" :done="step > 4">
+          <RuleNote :rules="STEP_RULES.Fertigkeiten" />
           <div
             class="text-caption q-mb-sm"
             :class="
@@ -161,6 +166,10 @@
             >
               <div class="col">
                 {{ skill.name }}
+                <span class="text-caption text-grey-6">
+                  · {{ skill.attribute }}
+                  {{ draft.attributes[skill.attribute] ?? 0 }}
+                </span>
                 <span
                   v-if="isProfessionSkill(skill.name)"
                   class="text-caption text-grey-6"
@@ -194,6 +203,7 @@
         </q-step>
 
         <q-step :name="5" title="Talente" :done="step > 5">
+          <RuleNote :rules="STEP_RULES.Talente" />
           <div class="text-caption text-grey-6">Volkstalent (automatisch)</div>
           <div class="text-body2 q-mb-md">{{ kinTalentName || "–" }}</div>
 
@@ -261,6 +271,7 @@
         </q-step>
 
         <q-step :name="6" title="Stolz & Geheimnis" :done="step > 6">
+          <RuleNote :rules="STEP_RULES['Stolz & Geheimnis']" />
           <div class="text-caption text-grey-6 q-mb-xs">Stolz</div>
           <q-input
             v-model="draft.pride"
@@ -285,6 +296,7 @@
         </q-step>
 
         <q-step :name="7" title="Erscheinung & Name">
+          <RuleNote :rules="STEP_RULES['Erscheinung & Name']" />
           <q-input
             v-model="draft.name"
             label="Name"
@@ -358,6 +370,7 @@ import {
   requiredViolations,
   skillViolations,
   startingReputation,
+  STEP_RULES,
   talentViolations,
   type AgeCategory,
   type CharacterSetup,
@@ -365,6 +378,7 @@ import {
   type TalentChoice
 } from "@/model/creation";
 import type { ResourceDie } from "@/model/consumables";
+import RuleNote from "./RuleNote.vue";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharactersStore } from "@/stores/characters";
 
