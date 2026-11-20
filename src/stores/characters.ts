@@ -2,9 +2,15 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import type {
   CharacterRepository,
+  CharacterState,
   CharacterSummary,
   PictureRepository
 } from "@/model/character";
+import {
+  BACKUP_FILE_VERSION,
+  CHARACTER_FILE_KIND,
+  type CharacterFile
+} from "@/model/backup";
 import type { CharacterHydration } from "@/infrastructure/persistence";
 import { hydrateCharacter, hydratePicture } from "@/infrastructure/persistence";
 import type { CharacterSetup } from "@/model/creation";
@@ -109,6 +115,43 @@ export const useCharactersStore = defineStore("characters", () => {
     }
   };
 
+  /** Inhalt für einen Charakter-Export (Bild getrennt, wie beim Speichern). */
+  const exportCurrent = (): CharacterFile | null => {
+    if (!currentId.value) return null;
+    const { picture, ...state } = JSON.parse(
+      JSON.stringify(character.$state)
+    ) as Record<string, unknown> & { picture?: unknown };
+    return {
+      kind: CHARACTER_FILE_KIND,
+      version: BACKUP_FILE_VERSION,
+      id: currentId.value,
+      name: character.name,
+      picture: typeof picture === "string" ? picture : null,
+      state: state as unknown as CharacterState
+    };
+  };
+
+  /**
+   * Legt einen importierten Charakter an. „replace“ überschreibt den Charakter
+   * mit derselben Herkunfts-ID, falls er existiert — sonst wird neu angelegt.
+   */
+  const importCharacter = async (
+    file: CharacterFile,
+    mode: "add" | "replace"
+  ) => {
+    if (!deps) return;
+    const replace =
+      mode === "replace" && items.value.some(entry => entry.id === file.id);
+    const id = replace ? file.id : await deps.characters.create(file.name);
+
+    await release();
+    await deps.characters.append(id, file.state);
+    await deps.pictures.save(id, file.picture);
+    await deps.characters.ensure(id, file.name);
+    await refresh();
+    await open(id);
+  };
+
   return {
     items,
     currentId,
@@ -119,6 +162,8 @@ export const useCharactersStore = defineStore("characters", () => {
     open,
     create,
     remove,
+    exportCurrent,
+    importCharacter,
     startCreate: () => {
       creating.value = true;
     },

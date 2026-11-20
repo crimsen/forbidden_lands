@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useCharactersStore } from "./characters";
 import { useCharacterStore } from "./character";
 import type { CharacterRepository } from "@/model/character";
+import type { CharacterFile } from "@/model/backup";
 import {
   createMemoryCharacterRepository,
   createMemoryPictureRepository
@@ -19,6 +20,23 @@ describe("characters store", () => {
       pictures: createMemoryPictureRepository()
     });
     return { store, repo };
+  };
+
+  /** Datei-Inhalt aus dem offenen Charakter mit ein paar Abweichungen. */
+  const fileFor = (
+    store: ReturnType<typeof useCharactersStore>,
+    overrides: { id?: string; name?: string; xp?: number }
+  ): CharacterFile => {
+    const current = store.exportCurrent();
+    if (!current) throw new Error("kein offener Charakter");
+    const name = overrides.name ?? current.name;
+    return {
+      ...current,
+      id: overrides.id ?? current.id,
+      name,
+      picture: null,
+      state: { ...current.state, name, xp: overrides.xp ?? current.state.xp }
+    };
   };
 
   it("creates and opens a new character", async () => {
@@ -129,5 +147,47 @@ describe("characters store", () => {
 
     expect(store.currentId).toBe(current);
     expect(store.items).toHaveLength(1);
+  });
+
+  it("exportiert den offenen Charakter mit getrenntem Bild", async () => {
+    const { store } = setup();
+    await store.create("Held");
+    const character = useCharacterStore();
+    character.xp = 12;
+    character.picture = "data:image/png;base64,AAAA";
+
+    const file = store.exportCurrent();
+
+    expect(file?.name).toBe("Held");
+    expect(file?.id).toBe(store.currentId);
+    expect(file?.state.xp).toBe(12);
+    expect(file?.picture).toBe("data:image/png;base64,AAAA");
+    expect(file?.state).not.toHaveProperty("picture");
+  });
+
+  it("legt einen importierten Charakter zusätzlich an", async () => {
+    const { store } = setup();
+    await store.create("A");
+    const file = fileFor(store, { id: "fremd", name: "Import", xp: 7 });
+
+    await store.importCharacter(file, "add");
+
+    expect(store.items).toHaveLength(2);
+    expect(store.items.some(entry => entry.id === "fremd")).toBe(false);
+    expect(useCharacterStore().xp).toBe(7);
+  });
+
+  it("ersetzt beim Import einen Charakter mit gleicher Herkunft", async () => {
+    const { store, repo } = setup();
+    await store.create("A");
+    const id = store.currentId;
+    const file = fileFor(store, { id, name: "Neu", xp: 99 });
+
+    await store.importCharacter(file, "replace");
+
+    expect(store.items).toHaveLength(1);
+    expect(store.currentId).toBe(id);
+    expect((await repo.load(id))?.name).toBe("Neu");
+    expect((await repo.load(id))?.xp).toBe(99);
   });
 });

@@ -57,6 +57,24 @@
           <q-item-section>Neuer Charakter</q-item-section>
         </q-item>
 
+        <q-item
+          clickable
+          :disable="!characters.currentId"
+          @click="exportCharacter"
+        >
+          <q-item-section avatar>
+            <q-icon name="mdi-upload" />
+          </q-item-section>
+          <q-item-section>Charakter exportieren</q-item-section>
+        </q-item>
+
+        <q-item clickable @click="importCharacter">
+          <q-item-section avatar>
+            <q-icon name="mdi-download" />
+          </q-item-section>
+          <q-item-section>Charakter importieren</q-item-section>
+        </q-item>
+
         <q-separator class="q-my-sm" />
 
         <q-item to="/einstellungen" clickable @click="drawer = false">
@@ -89,6 +107,24 @@
       </q-card>
     </q-dialog>
 
+    <q-dialog v-model="importing">
+      <q-card style="min-width: 320px">
+        <q-card-section class="text-subtitle1">
+          Charakter importieren
+        </q-card-section>
+        <q-card-section class="q-pt-none text-body2">
+          „{{ pendingImport ? pendingImport.name || "Unbenannt" : "" }}“ als
+          neuen Charakter ergänzen oder einen vorhandenen mit gleicher Herkunft
+          ersetzen?
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Abbrechen" v-close-popup />
+          <q-btn flat label="Ersetzen" @click="applyImport('replace')" />
+          <q-btn color="primary" label="Ergänzen" @click="applyImport('add')" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <q-page-container>
       <NewCharacterWizard v-if="showWizard" />
       <router-view v-else />
@@ -98,8 +134,16 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Notify } from "quasar";
 import { useRoute, useRouter } from "vue-router";
 import type { CharacterSummary } from "@/model/character";
+import {
+  fileNameFor,
+  parseCharacterFile,
+  serializeCharacterFile,
+  type CharacterFile
+} from "@/model/backup";
+import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import NewCharacterWizard from "@/components/NewCharacterWizard.vue";
 import { useCharactersStore } from "@/stores/characters";
 
@@ -110,6 +154,8 @@ const characters = useCharactersStore();
 const drawer = ref(false);
 const confirming = ref(false);
 const pending = ref<CharacterSummary | null>(null);
+const importing = ref(false);
+const pendingImport = ref<CharacterFile | null>(null);
 
 /** Ohne Charakter zeigt die App den Wizard — außer auf der Einstellungsseite. */
 const showWizard = computed(
@@ -139,5 +185,48 @@ const askRemove = (entry: CharacterSummary) => {
 const removeConfirmed = () => {
   confirming.value = false;
   if (pending.value) void characters.remove(pending.value.id);
+};
+
+const exportCharacter = async () => {
+  const file = characters.exportCurrent();
+  if (!file) return;
+  try {
+    const path = await saveTextFile(
+      fileNameFor(file.name, "charakter"),
+      serializeCharacterFile(file)
+    );
+    if (path) {
+      Notify.create({ message: "Charakter exportiert", color: "positive" });
+    }
+  } catch (error) {
+    Notify.create({
+      message: `Export fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
+};
+
+const importCharacter = async () => {
+  try {
+    const raw = await openTextFile();
+    if (raw === null) return;
+    pendingImport.value = parseCharacterFile(raw);
+    importing.value = true;
+  } catch (error) {
+    Notify.create({
+      message: `Import fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
+};
+
+const applyImport = async (mode: "add" | "replace") => {
+  const file = pendingImport.value;
+  importing.value = false;
+  if (!file) return;
+  drawer.value = false;
+  await characters.importCharacter(file, mode);
+  void router.push("/");
+  Notify.create({ message: "Charakter importiert", color: "positive" });
 };
 </script>
