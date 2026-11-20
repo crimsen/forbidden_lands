@@ -103,18 +103,6 @@
         <div class="col">
           <q-input
             v-if="editing"
-            v-model="mount.skills"
-            label="Fertigkeiten"
-            dense
-            outlined
-          />
-          <div v-else class="text-caption text-grey-6">
-            {{ mount.skills || "–" }}
-          </div>
-        </div>
-        <div class="col">
-          <q-input
-            v-if="editing"
             v-model="mount.attack"
             label="Angriff"
             dense
@@ -136,6 +124,30 @@
             Schaden {{ mount.damage || "–" }}
           </div>
         </div>
+      </div>
+
+      <div class="text-caption text-grey-6 q-mt-sm">Fertigkeiten</div>
+      <div v-if="!skillRows(mount).length" class="text-caption text-grey-6">
+        Keine.
+      </div>
+      <div
+        v-for="(skill, index) in skillRows(mount)"
+        :key="skill.name"
+        class="row items-center no-wrap q-py-xs"
+      >
+        <div class="col">{{ skill.name }}</div>
+        <q-input
+          v-if="editing"
+          :model-value="skill.value"
+          type="number"
+          dense
+          outlined
+          class="col-3"
+          @update:model-value="
+            value => setSkillValue(mount, index, Number(value))
+          "
+        />
+        <div v-else class="col-3 text-right">{{ skill.value }}</div>
       </div>
 
       <div class="row items-center q-mb-xs">
@@ -212,7 +224,11 @@ import type { QTableColumn } from "quasar";
 import AttributeComponent from "./AttributeComponent.vue";
 import MountDialog from "./MountDialog.vue";
 import { listGear, type CarrierOption, type MountState } from "@/model/gear";
-import { rideableAnimals } from "@/model/animals";
+import {
+  rideableAnimals,
+  parseAnimalSkills,
+  formatAnimalSkills
+} from "@/model/animals";
 import { useCharacterStore } from "@/stores/character";
 import { useCatalogStore } from "@/stores/catalog";
 
@@ -244,6 +260,16 @@ const carriers = computed<CarrierOption[]>(() => [
 
 const descriptionOf = (mount: MountState) =>
   catalog.findAnimal(mount.animalName)?.description ?? "";
+
+const skillRows = (mount: MountState) => parseAnimalSkills(mount.skills);
+
+const setSkillValue = (mount: MountState, index: number, value: number) => {
+  const rows = parseAnimalSkills(mount.skills);
+  const row = rows[index];
+  if (!row) return;
+  row.value = value;
+  mount.skills = formatAnimalSkills(rows);
+};
 
 const rowsOf = (mount: MountState) => listGear(mount.gear);
 

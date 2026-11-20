@@ -230,3 +230,25 @@ export const findAnimal = (animals: Animal[], name: string) =>
 /** Tiere, die als Reittier gewählt werden dürfen. */
 export const rideableAnimals = (animals: Animal[]) =>
   animals.filter(animal => animal.rideable);
+
+export interface AnimalSkill {
+  name: string;
+  value: number;
+}
+
+/** Tier-Fertigkeiten ("Bewegen 2, Nahkampf 3") in Zeilen zerlegen. */
+export const parseAnimalSkills = (skills: string): AnimalSkill[] =>
+  skills
+    .split(",")
+    .map(part => part.trim())
+    .filter(part => part.length > 0)
+    .map(part => {
+      const match = /^(.+?)\s+(\d+)$/.exec(part);
+      return match
+        ? { name: match[1] ?? part, value: Number(match[2]) }
+        : { name: part, value: 0 };
+    });
+
+/** Zeilen wieder als String ("Bewegen 2, Nahkampf 3"). */
+export const formatAnimalSkills = (rows: AnimalSkill[]): string =>
+  rows.map(row => `${row.name} ${row.value}`).join(", ");
