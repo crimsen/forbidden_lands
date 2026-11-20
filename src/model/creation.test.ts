@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ARMOR_ITEMS } from "./armor";
+import { ITEMS } from "./items";
 import { ATTRIBUTES } from "./index";
 import {
   AGE_STEPS,
@@ -46,6 +48,11 @@ describe("Erschaffungsdaten", () => {
   it("lässt Elfen nur erwachsen zu", () => {
     expect(ageOptionsFor("Elfen")).toEqual(["Erwachsen"]);
     expect(ageOptionsFor("Menschen")).toHaveLength(3);
+  });
+
+  it("gibt jedem Handelsgegenstand und jeder Rüstung eine Verbreitung", () => {
+    for (const item of ITEMS) expect(item.rarity).toBeTruthy();
+    for (const item of ARMOR_ITEMS) expect(item.rarity).toBeTruthy();
   });
 });
 

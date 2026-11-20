@@ -1,4 +1,5 @@
 import { gearWeight, type GearWeight } from "./weapons";
+import type { Rarity } from "./items";
 
 export type ArmorPart = "Kopf" | "Körper" | "Schild";
 
@@ -9,6 +10,7 @@ export interface ArmorItem {
   weight: GearWeight;
   properties: string;
   price: number | null; // Silber, wird nicht angezeigt
+  rarity?: Rarity;
   notes: string;
 }
 
@@ -27,7 +29,8 @@ const armor = (
   part: ArmorPart,
   rating: number,
   properties: string,
-  price: number | null
+  price: number | null,
+  rarity: Rarity
 ): ArmorItem => ({
   name,
   part,
@@ -35,35 +38,45 @@ const armor = (
   properties,
   weight: gearWeight(properties),
   price,
+  rarity,
   notes: ""
 });
 
 export const ARMOR_ITEMS: ArmorItem[] = [
   // Körper
-  armor("Lederrüstung", "Körper", 2, "Leicht", 4),
-  armor("Verstärkte Lederrüstung", "Körper", 3, "–", 6),
+  armor("Lederrüstung", "Körper", 2, "Leicht", 4, "Häufig"),
+  armor("Verstärkte Lederrüstung", "Körper", 3, "–", 6, "Unüblich"),
   armor(
     "Kettenrüstung",
     "Körper",
     6,
     "Schwerer Gegenstand. Rüstungsschutz 3 gegen Pfeile und Stiche",
-    24
+    24,
+    "Unüblich"
   ),
   armor(
     "Plattenrüstung",
     "Körper",
     8,
     "Schwerer Gegenstand. Modifiziert Bewegen um -2",
-    80
+    80,
+    "Selten"
   ),
 
   // Kopf
-  armor("Verstärkte Lederkappe", "Kopf", 1, "Leicht", 3),
-  armor("Helm, offen", "Kopf", 2, "Leicht", 8),
-  armor("Helm, geschlossen", "Kopf", 3, "–", 18),
-  armor("Topfhelm", "Kopf", 4, "Modifiziert Auskundschaften um -2", 30),
+  armor("Verstärkte Lederkappe", "Kopf", 1, "Leicht", 3, "Unüblich"),
+  armor("Helm, offen", "Kopf", 2, "Leicht", 8, "Unüblich"),
+  armor("Helm, geschlossen", "Kopf", 3, "–", 18, "Unüblich"),
+  armor(
+    "Topfhelm",
+    "Kopf",
+    4,
+    "Modifiziert Auskundschaften um -2",
+    30,
+    "Selten"
+  ),
 
   // Schilde
-  armor("Schild, klein", "Schild", 1, "Leicht", 6),
-  armor("Schild, groß", "Schild", 2, "–", 15)
+  armor("Schild, klein", "Schild", 1, "Leicht", 6, "Häufig"),
+  armor("Schild, groß", "Schild", 2, "–", 15, "Unüblich")
 ];

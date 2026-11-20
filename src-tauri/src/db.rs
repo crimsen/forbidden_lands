@@ -549,6 +549,22 @@ mod tests {
         assert!(ruleset.attributes.is_empty());
     }
 
+    #[test]
+    fn gear_without_rarity_still_loads() {
+        let json = r#"{
+            "weapons": [], "armor": [],
+            "items": [{ "name": "Seil", "weight": "Normal", "quantity": 1,
+                        "price": "2 Silber", "description": "" }],
+            "consumables": [], "animals": [], "talents": [], "spells": [],
+            "spellDisciplines": [], "skills": [], "kinOptions": [],
+            "professionOptions": []
+        }"#;
+
+        let ruleset: Ruleset = serde_json::from_str(json).unwrap();
+
+        assert_eq!(ruleset.items[0].rarity, None);
+    }
+
     #[tokio::test]
     async fn meta_ids_are_stable() {
         let db = memory_db().await;

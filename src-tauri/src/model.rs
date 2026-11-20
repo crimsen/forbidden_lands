@@ -72,6 +72,9 @@ pub struct ArmorItem {
     pub weight: String,
     pub properties: String,
     pub price: Option<i64>,
+    /// Verbreitung; fehlt in alten Katalogen und bei Waffen grundsätzlich.
+    #[serde(default)]
+    pub rarity: Option<String>,
     pub notes: String,
 }
 
@@ -89,6 +92,8 @@ pub struct GearItem {
     pub weight: String,
     pub quantity: i64,
     pub price: String,
+    #[serde(default)]
+    pub rarity: Option<String>,
     pub description: String,
 }
 
