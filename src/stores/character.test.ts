@@ -242,6 +242,21 @@ describe("character store", () => {
     expect(row.level).toBe(0);
   });
 
+  it("relearns a talent that was reset to level 0", () => {
+    const store = useCharacterStore();
+    store.learnTalent("Axtkämpfer");
+    store.setTalentLevel("Axtkämpfer", 0);
+
+    store.learnTalent("Axtkämpfer");
+
+    expect(store.talents.find(row => row.name === "Axtkämpfer")).toEqual({
+      name: "Axtkämpfer",
+      level: 0,
+      draft: 1,
+      hasTeacher: false
+    });
+  });
+
   it("starts with the unarmed weapon", () => {
     const store = useCharacterStore();
     expect(

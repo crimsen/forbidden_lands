@@ -37,13 +37,13 @@
     </q-expansion-item>
 
     <TalentComponent
-      v-for="row in store.talents"
+      v-for="row in visibleTalents"
       :key="row.name"
       :talent-name="row.name"
       :editing="editing"
     />
 
-    <div v-if="!store.talents.length" class="text-caption text-grey-6">
+    <div v-if="!visibleTalents.length" class="text-caption text-grey-6">
       Noch keine Talente gelernt.
     </div>
 
@@ -127,11 +127,18 @@ const catalog = useCatalogStore();
 const dialog = ref(false);
 const search = ref("");
 
+// Stufe 0 = nicht erlernt. Ausstehende Erhöhungen (draft) bleiben sichtbar.
+const visibleTalents = computed(() =>
+  store.talents.filter(row => row.level > 0 || row.draft > 0)
+);
+
 const options = computed(() => {
   const needle = search.value.trim().toLowerCase();
   return catalog
     .learnableTalents(store.profession, store.advancedMode)
-    .filter(talent => !store.talents.some(row => row.name === talent.name))
+    .filter(
+      talent => !visibleTalents.value.some(row => row.name === talent.name)
+    )
     .filter(talent => talent.name.toLowerCase().includes(needle));
 });
 

@@ -258,9 +258,16 @@ export const useCharacterStore = defineStore("character", () => {
   };
 
   const learnTalent = (talentName: string, hasTeacher = false) => {
-    if (talentRow(talentName)) return;
+    const row = talentRow(talentName);
+    // Stufe 0 = nicht erlernt: ein solcher Eintrag darf neu gelernt werden.
+    if (row && (row.level > 0 || row.draft > 0)) return;
     if (!canRaiseTalent(talentName, 1)) return;
-    talents.value.push({ name: talentName, level: 0, draft: 1, hasTeacher });
+    if (row) {
+      row.draft = 1;
+      row.hasTeacher = hasTeacher;
+    } else {
+      talents.value.push({ name: talentName, level: 0, draft: 1, hasTeacher });
+    }
   };
 
   const confirmTalent = (talentName: string) => {
