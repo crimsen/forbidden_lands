@@ -15,7 +15,7 @@
         :model-value="modelValue.health >= star"
         checked-icon="mdi-star-circle"
         unchecked-icon="mdi-star-circle-outline"
-        @click="editing && onClick(star)"
+        @click="onClick(star)"
       />
     </div>
     <q-btn
