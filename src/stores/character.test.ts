@@ -82,6 +82,7 @@ describe("character store", () => {
       attributes: { Stärke: 6, Geschicklichkeit: 4, Verstand: 2, Empathie: 2 },
       skills: { Kraft: 3, Ausdauer: 2 },
       professionTalent: "Axtkämpfer",
+      professionTalentLevel: 1,
       generalTalents: [{ name: "Bogner", level: 2 }],
       pride: "Stolz",
       darkSecret: "Geheim",

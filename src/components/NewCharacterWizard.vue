@@ -209,14 +209,28 @@
           <div class="text-body2 q-mb-md">{{ kinTalentName || "–" }}</div>
 
           <div class="text-caption text-grey-6">Berufstalent</div>
-          <q-select
-            v-model="draft.professionTalent"
-            :options="professionTalentOptions"
-            dense
-            outlined
-            options-dense
-            class="q-mb-md"
-          />
+          <div class="row items-center no-wrap q-mb-md">
+            <q-select
+              v-model="draft.professionTalent"
+              :options="professionTalentOptions"
+              dense
+              outlined
+              options-dense
+              class="col"
+            />
+            <q-btn-toggle
+              v-model="draft.professionTalentLevel"
+              dense
+              unelevated
+              size="sm"
+              class="q-ml-sm"
+              :disable="!draft.professionTalent"
+              :options="[
+                { label: '1', value: 1 },
+                { label: '2', value: 2 }
+              ]"
+            />
+          </div>
 
           <div class="row items-center">
             <div class="col text-caption text-grey-6">Allgemeine Talente</div>
@@ -411,6 +425,7 @@ const draft = reactive({
     catalog.skills.map(skill => [skill.name, 0] as const)
   ) as Record<string, number>,
   professionTalent: "",
+  professionTalentLevel: 1,
   generalTalents: [] as TalentChoice[],
   pride: "",
   darkSecret: "",
@@ -496,8 +511,10 @@ const attributePoints = computed(
 );
 const skillsUsed = computed(() => sum(draft.skills));
 const skillPoints = computed(() => ageStep(draft.age)?.skillPoints ?? 0);
-const generalUsed = computed(() =>
-  draft.generalTalents.reduce((total, choice) => total + choice.level, 0)
+const generalUsed = computed(
+  () =>
+    draft.generalTalents.reduce((total, choice) => total + choice.level, 0) +
+    (draft.professionTalent ? Math.max(0, draft.professionTalentLevel - 1) : 0)
 );
 const generalPoints = computed(
   () => ageStep(draft.age)?.generalTalentPoints ?? 0
@@ -525,7 +542,7 @@ const stepViolations = computed<string[]>(() => {
     case 5:
       return talentViolations(
         draft.age,
-        Boolean(draft.professionTalent),
+        draft.professionTalent ? draft.professionTalentLevel : 0,
         draft.generalTalents
       );
     case 8:
@@ -551,6 +568,7 @@ const buildSetup = (): CharacterSetup => ({
   attributes: { ...draft.attributes },
   skills: { ...draft.skills },
   professionTalent: draft.professionTalent,
+  professionTalentLevel: draft.professionTalentLevel,
   generalTalents: draft.generalTalents.map(choice => ({ ...choice })),
   pride: draft.pride,
   darkSecret: draft.darkSecret,

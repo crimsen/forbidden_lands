@@ -138,10 +138,11 @@ export const useCharacterStore = defineStore("character", () => {
     }
 
     if (setup.professionTalent) {
+      const level = Math.max(1, setup.professionTalentLevel);
       talents.value.push({
         name: setup.professionTalent,
-        level: 1,
-        draft: 1,
+        level,
+        draft: level,
         hasTeacher: false
       });
     }

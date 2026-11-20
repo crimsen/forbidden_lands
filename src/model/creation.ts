@@ -262,15 +262,18 @@ export const skillViolations = (
 
 export const talentViolations = (
   age: AgeCategory | "",
-  hasProfessionTalent: boolean,
+  professionTalentLevel: number,
   general: TalentChoice[]
 ): string[] => {
   const violations: string[] = [];
 
-  if (!hasProfessionTalent) violations.push("Kein Berufstalent gewählt.");
+  if (professionTalentLevel < 1) violations.push("Kein Berufstalent gewählt.");
 
   const step = ageStep(age);
-  const used = general.reduce((sum, choice) => sum + choice.level, 0);
+  // Das Berufstalent startet auf Stufe 1; jede weitere Stufe kostet Punkte.
+  const used =
+    general.reduce((sum, choice) => sum + choice.level, 0) +
+    Math.max(0, professionTalentLevel - 1);
   if (step) {
     violations.push(
       ...formatPoints(
@@ -312,8 +315,10 @@ export interface CharacterSetup {
   profession: string;
   attributes: Record<string, number>;
   skills: Record<string, number>;
-  /** Berufstalent auf Stufe 1; leer = keines. */
+  /** Berufstalent; leer = keines. */
   professionTalent: string;
+  /** Startstufe des Berufstaltents (1 oder 2). */
+  professionTalentLevel: number;
   generalTalents: TalentChoice[];
   pride: string;
   darkSecret: string;

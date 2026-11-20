@@ -181,26 +181,35 @@ describe("Fertigkeitsgrenzen", () => {
 
 describe("Talentgrenzen", () => {
   it("verlangt ein Berufstalent", () => {
-    expect(talentViolations("Erwachsen", false, [])).toContain(
+    expect(talentViolations("Erwachsen", 0, [])).toContain(
       "Kein Berufstalent gewählt."
     );
   });
 
   it("prüft die verbrauchten allgemeinen Talentpunkte", () => {
-    expect(talentViolations("Erwachsen", true, [])).toContain(
+    expect(talentViolations("Erwachsen", 1, [])).toContain(
       "0 von 2 allgemeinen Talentpunkten — 2 übrig."
     );
     expect(
-      talentViolations("Erwachsen", true, [
+      talentViolations("Erwachsen", 1, [
         { name: "Axtkämpfer", level: 2 },
         { name: "Bogner", level: 1 }
       ])
     ).toContain("3 von 2 allgemeinen Talentpunkten — 1 zu viel.");
   });
 
+  it("rechnet eine Berufstalent-Stufe 2 auf die allgemeinen Punkte an", () => {
+    expect(talentViolations("Erwachsen", 2, [])).toContain(
+      "1 von 2 allgemeinen Talentpunkten — 1 übrig."
+    );
+    expect(
+      talentViolations("Erwachsen", 2, [{ name: "Bogner", level: 2 }])
+    ).toContain("3 von 2 allgemeinen Talentpunkten — 1 zu viel.");
+  });
+
   it("erlaubt höchstens Startstufe 2", () => {
     expect(
-      talentViolations("Alt", true, [{ name: "Axtkämpfer", level: 3 }])
+      talentViolations("Alt", 1, [{ name: "Axtkämpfer", level: 3 }])
     ).toContain("Axtkämpfer: Stufe 3 — höchstens 2.");
   });
 });
