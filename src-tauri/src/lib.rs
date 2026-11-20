@@ -13,6 +13,7 @@ use db::{portable_base, resolve_data_dir, Db};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -49,7 +50,9 @@ pub fn run() {
             commands::delete_character,
             commands::remember_character,
             commands::load_setting,
-            commands::save_setting
+            commands::save_setting,
+            commands::write_text_file,
+            commands::read_text_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

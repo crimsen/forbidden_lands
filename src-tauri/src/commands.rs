@@ -143,3 +143,15 @@ pub async fn save_setting(
 ) -> Result<(), String> {
     db::save_setting(&db.db, &key, &value).await
 }
+
+/// Schreibt Text in eine Datei. Der Pfad kommt aus dem Speichern-Dialog.
+#[tauri::command]
+pub async fn write_text_file(path: String, contents: String) -> Result<(), String> {
+    std::fs::write(path, contents).map_err(|error| error.to_string())
+}
+
+/// Liest Text aus einer Datei. Der Pfad kommt aus dem Öffnen-Dialog.
+#[tauri::command]
+pub async fn read_text_file(path: String) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|error| error.to_string())
+}
