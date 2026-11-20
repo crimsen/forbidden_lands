@@ -62,6 +62,32 @@ describe("characters store", () => {
     expect((await repo.load(second))?.name).toBe("Charakter B");
   });
 
+  it("creates a character from a setup and saves it right away", async () => {
+    const { store, repo } = setup();
+
+    await store.create("Held", {
+      name: "Held",
+      kin: "Zwerge",
+      profession: "Kämpfer",
+      attributes: { Stärke: 6, Geschicklichkeit: 4, Verstand: 2, Empathie: 2 },
+      skills: { Kraft: 3 },
+      professionTalent: "Axtkämpfer",
+      generalTalents: [],
+      pride: "",
+      darkSecret: "",
+      appearance: { face: "", body: "", clothing: "" },
+      reputation: 1,
+      advancedMode: false
+    });
+
+    expect(store.creating).toBe(false);
+    const saved = await repo.load(store.currentId);
+    expect(saved?.name).toBe("Held");
+    expect(saved?.kin).toBe("Zwerge");
+    expect(saved?.attributes["Stärke"]?.value).toBe(6);
+    expect(saved?.reputation).toBe(1);
+  });
+
   it("leaves no character open when the last one is deleted", async () => {
     const { store } = setup();
     await store.create("A");

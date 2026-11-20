@@ -1,4 +1,4 @@
-import { ATTRIBUTES } from "./index";
+import { ATTRIBUTES, type Appearance } from "./index";
 
 /**
  * Regeln der Charaktererschaffung aus `game_logic/character_erstellung_*.md`.
@@ -300,3 +300,20 @@ export const requiredViolations = (
   if (!age) violations.push("Kein Alter gewählt.");
   return violations;
 };
+
+/** Ergebnis des Wizards — die bei der Erschaffung gesetzten Werte. */
+export interface CharacterSetup {
+  name: string;
+  kin: string;
+  profession: string;
+  attributes: Record<string, number>;
+  skills: Record<string, number>;
+  /** Berufstalent auf Stufe 1; leer = keines. */
+  professionTalent: string;
+  generalTalents: TalentChoice[];
+  pride: string;
+  darkSecret: string;
+  appearance: Appearance;
+  reputation: number;
+  advancedMode: boolean;
+}

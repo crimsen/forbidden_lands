@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { skillRaiseTotal, type SkillRow } from "@/model/skill";
 import { talentRaiseTotal, type TalentRow } from "@/model/talents";
 import type { Appearance, Attribute } from "@/model";
+import type { CharacterSetup } from "@/model/creation";
 import type { Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
@@ -107,6 +108,48 @@ export const useCharacterStore = defineStore("character", () => {
     spellbook.value = [];
     notes.value = "";
     money.value = { gold: 0, silver: 0, copper: 0 };
+  };
+
+  /** Überträgt das Ergebnis des Erstellungs-Wizards auf den Charakter. */
+  const applySetup = (setup: CharacterSetup) => {
+    reset();
+
+    name.value = setup.name;
+    kin.value = setup.kin;
+    profession.value = setup.profession;
+    advancedMode.value = setup.advancedMode;
+
+    for (const [attributeName, value] of Object.entries(setup.attributes)) {
+      const attribute = attributes.value[attributeName];
+      if (attribute) attribute.value = value;
+    }
+
+    for (const row of skills.value) {
+      row.value = setup.skills[row.name] ?? 0;
+      row.draft = row.value;
+    }
+
+    if (setup.professionTalent) {
+      talents.value.push({
+        name: setup.professionTalent,
+        level: 1,
+        draft: 1,
+        hasTeacher: false
+      });
+    }
+    for (const choice of setup.generalTalents) {
+      talents.value.push({
+        name: choice.name,
+        level: choice.level,
+        draft: choice.level,
+        hasTeacher: false
+      });
+    }
+
+    pride.value = setup.pride;
+    darkSecret.value = setup.darkSecret;
+    appearance.value = { ...setup.appearance };
+    reputation.value = setup.reputation;
   };
 
   const kinTalent = computed(() => catalog.kinTalentFor(kin.value));
@@ -437,6 +480,7 @@ export const useCharacterStore = defineStore("character", () => {
     attributes,
     reconcileAttributes,
     reset,
+    applySetup,
     appearance,
     picture,
     pride,

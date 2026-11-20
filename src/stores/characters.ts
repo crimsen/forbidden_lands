@@ -5,7 +5,9 @@ import type {
   CharacterSummary,
   PictureRepository
 } from "@/model/character";
+import type { CharacterHydration } from "@/infrastructure/persistence";
 import { hydrateCharacter, hydratePicture } from "@/infrastructure/persistence";
+import type { CharacterSetup } from "@/model/creation";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharacterStore } from "@/stores/character";
 
@@ -22,9 +24,11 @@ export const useCharactersStore = defineStore("characters", () => {
 
   const items = ref<CharacterSummary[]>([]);
   const currentId = ref("");
+  /** true, solange der Erstellungs-Wizard offen ist. */
+  const creating = ref(false);
 
   let deps: CharacterDependencies | null = null;
-  let disposeCharacter: (() => Promise<void>) | null = null;
+  let hydration: CharacterHydration | null = null;
   let stopPicture: (() => void) | null = null;
 
   const init = (dependencies: CharacterDependencies) => {
@@ -33,9 +37,9 @@ export const useCharactersStore = defineStore("characters", () => {
 
   /** Beendet das Mitschreiben des aktuellen Charakters (speichert vorher). */
   const release = async () => {
-    await disposeCharacter?.();
+    await hydration?.dispose();
     stopPicture?.();
-    disposeCharacter = null;
+    hydration = null;
     stopPicture = null;
   };
 
@@ -57,12 +61,7 @@ export const useCharactersStore = defineStore("characters", () => {
     if (!deps) return;
     await release();
 
-    const hydration = await hydrateCharacter(
-      character,
-      deps.characters,
-      characterId
-    );
-    disposeCharacter = () => hydration.dispose();
+    hydration = await hydrateCharacter(character, deps.characters, characterId);
 
     // Ein frisch angelegter Charakter übernimmt den vergebenen Namen.
     if (name && !character.name) character.name = name;
@@ -79,9 +78,17 @@ export const useCharactersStore = defineStore("characters", () => {
     await refresh();
   };
 
-  const create = async (name = NEW_CHARACTER_NAME) => {
+  const create = async (name = NEW_CHARACTER_NAME, setup?: CharacterSetup) => {
     if (!deps) return;
-    await open(await deps.characters.create(name), name);
+    const id = await deps.characters.create(name);
+    await open(id, setup?.name || name);
+
+    if (setup) {
+      character.applySetup(setup);
+      await hydration?.flush();
+    }
+    creating.value = false;
+    await refresh();
   };
 
   /** Ohne verbleibenden Charakter bleibt die Liste leer (Erstellen-Seite). */
@@ -104,11 +111,18 @@ export const useCharactersStore = defineStore("characters", () => {
   return {
     items,
     currentId,
+    creating,
     displayName,
     init,
     refresh,
     open,
     create,
-    remove
+    remove,
+    startCreate: () => {
+      creating.value = true;
+    },
+    cancelCreate: () => {
+      creating.value = false;
+    }
   };
 });

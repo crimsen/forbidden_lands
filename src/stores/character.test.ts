@@ -70,6 +70,45 @@ describe("character store", () => {
     ).toBe(true);
   });
 
+  it("applies a creation setup", () => {
+    const store = useCharacterStore();
+    store.name = "Alt";
+    store.xp = 99;
+
+    store.applySetup({
+      name: "Neu",
+      kin: "Zwerge",
+      profession: "Kämpfer",
+      attributes: { Stärke: 6, Geschicklichkeit: 4, Verstand: 2, Empathie: 2 },
+      skills: { Kraft: 3, Ausdauer: 2 },
+      professionTalent: "Axtkämpfer",
+      generalTalents: [{ name: "Bogner", level: 2 }],
+      pride: "Stolz",
+      darkSecret: "Geheim",
+      appearance: { face: "F", body: "K", clothing: "K" },
+      reputation: 1,
+      advancedMode: true
+    });
+
+    expect(store.name).toBe("Neu");
+    expect(store.kin).toBe("Zwerge");
+    expect(store.profession).toBe("Kämpfer");
+    expect(store.attributes["Stärke"]!.value).toBe(6);
+    expect(store.skills.find(row => row.name === "Kraft")?.value).toBe(3);
+    expect(store.skills.find(row => row.name === "Heimlichkeit")?.value).toBe(
+      0
+    );
+    expect(store.talents).toEqual([
+      { name: "Axtkämpfer", level: 1, draft: 1, hasTeacher: false },
+      { name: "Bogner", level: 2, draft: 2, hasTeacher: false }
+    ]);
+    expect(store.pride).toBe("Stolz");
+    expect(store.darkSecret).toBe("Geheim");
+    expect(store.reputation).toBe(1);
+    expect(store.advancedMode).toBe(true);
+    expect(store.xp).toBe(0); // reset vor dem Anwenden
+  });
+
   it("confirmSkill deducts the cumulative cost and applies the draft", () => {
     const store = useCharacterStore();
     const skill = store.skills.find(row => row.name === "Kraft");
