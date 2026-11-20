@@ -384,6 +384,8 @@ mod tests {
                 body: String::new(),
                 clothing: String::new(),
             },
+            pride: "Stolz".to_string(),
+            dark_secret: "Dunkles Geheimnis".to_string(),
             skills: vec![],
             xp: 0,
             advanced_mode: false,
@@ -410,6 +412,7 @@ mod tests {
             },
             mounts: vec![],
             willpower: 0,
+            reputation: 3,
             spellbook: vec![],
             notes: String::new(),
             money: Money {
@@ -513,6 +516,26 @@ mod tests {
     }
 
     #[test]
+    fn character_payload_without_new_fields_still_loads() {
+        let json = r#"{
+            "name": "Alt", "profession": "", "kin": "",
+            "attributes": {},
+            "appearance": { "face": "", "body": "", "clothing": "" },
+            "skills": [], "xp": 0, "advancedMode": false, "talents": [],
+            "characterGear": { "weapons": [], "armor": [], "consumables": [], "items": [] },
+            "mounts": [], "willpower": 0, "spellbook": [], "notes": "",
+            "money": { "gold": 0, "silver": 0, "copper": 0 }
+        }"#;
+
+        let state: CharacterState = serde_json::from_str(json).unwrap();
+
+        assert_eq!(state.name, "Alt");
+        assert_eq!(state.pride, "");
+        assert_eq!(state.dark_secret, "");
+        assert_eq!(state.reputation, 0);
+    }
+
+    #[test]
     fn ruleset_payload_without_new_fields_still_loads() {
         let json = r#"{
             "weapons": [], "armor": [], "items": [], "consumables": [],
@@ -560,6 +583,9 @@ mod tests {
 
         let loaded = load_character(&db, "c1").await.unwrap().unwrap();
         assert_eq!(loaded.name, "B");
+        assert_eq!(loaded.pride, "Stolz");
+        assert_eq!(loaded.dark_secret, "Dunkles Geheimnis");
+        assert_eq!(loaded.reputation, 3);
         assert_eq!(loaded.character_gear.weapons[0].data.name, "Schwert");
         assert_eq!(load_character(&db, "c2").await.unwrap().unwrap().name, "C");
 

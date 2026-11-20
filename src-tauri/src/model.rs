@@ -126,6 +126,11 @@ pub struct CharacterState {
     pub kin: String,
     pub attributes: HashMap<String, Attribute>,
     pub appearance: Appearance,
+    /// Freitext; fehlt in alten Revisionen.
+    #[serde(default)]
+    pub pride: String,
+    #[serde(default)]
+    pub dark_secret: String,
     pub skills: Vec<SkillRow>,
     pub xp: i64,
     pub advanced_mode: bool,
@@ -133,6 +138,8 @@ pub struct CharacterState {
     pub character_gear: GearSet,
     pub mounts: Vec<MountState>,
     pub willpower: i64,
+    #[serde(default)]
+    pub reputation: i64,
     pub spellbook: Vec<String>,
     pub notes: String,
     pub money: Money,
