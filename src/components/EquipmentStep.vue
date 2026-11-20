@@ -65,8 +65,11 @@
       dense
       outlined
       options-dense
+      use-input
+      input-debounce="0"
       class="q-mt-xs"
       :disable="grantedFree.length >= freeItemSlots"
+      @filter="onFreeItemFilter"
       @update:model-value="addFreeItem"
     />
     <div
@@ -117,6 +120,20 @@
       </q-tooltip>
     </q-toggle>
   </div>
+
+  <q-input
+    v-model="filter"
+    label="Filter"
+    dense
+    outlined
+    clearable
+    debounce="0"
+    class="q-mt-sm"
+  >
+    <template #prepend>
+      <q-icon name="mdi-magnify" />
+    </template>
+  </q-input>
 
   <q-expansion-item
     v-for="section in shopSections"
@@ -205,6 +222,8 @@ const catalog = useCatalogStore();
 const allowRare = ref(false);
 const grantedFree = ref<string[]>([]);
 const picks = ref<(string | null)[]>([]);
+const filter = ref("");
+const freeItemSearch = ref("");
 
 const gear = computed(() => professionGear(props.profession));
 const requirements = computed<GearRequirement[]>(
@@ -238,53 +257,68 @@ const itemOptions = computed(() =>
 );
 
 const freeItemOptions = computed(() =>
-  itemOptions.value.filter(name => !grantedFree.value.includes(name))
+  itemOptions.value
+    .filter(name => !grantedFree.value.includes(name))
+    .filter(name =>
+      name.toLowerCase().includes(freeItemSearch.value.toLowerCase())
+    )
 );
 
-const shopSections = computed(() => [
-  {
-    title: "Waffen",
-    kind: "weapon" as const,
-    entries: catalog.weapons
-      .filter(weapon => weapon.price !== null)
-      .map(weapon => ({
-        name: weapon.name,
-        cost: purchaseCostCopper(
-          { kind: "weapon", name: weapon.name },
-          gearCatalog.value
-        ),
-        rarity: undefined as Rarity | undefined
-      }))
-  },
-  {
-    title: "Rüstung",
-    kind: "armor" as const,
-    entries: catalog.armor
-      .filter(armor => armor.price !== null)
-      .map(armor => ({
-        name: armor.name,
-        cost: purchaseCostCopper(
-          { kind: "armor", name: armor.name },
-          gearCatalog.value
-        ),
-        rarity: armor.rarity
-      }))
-  },
-  {
-    title: "Gegenstände",
-    kind: "item" as const,
-    entries: catalog.items
-      .filter(item => isPurchasable(item.rarity, allowRare.value))
-      .map(item => ({
-        name: item.name,
-        cost: purchaseCostCopper(
-          { kind: "item", name: item.name },
-          gearCatalog.value
-        ),
-        rarity: item.rarity
-      }))
-  }
-]);
+const onFreeItemFilter = (val: string, update: (fn: () => void) => void) => {
+  freeItemSearch.value = val;
+  update(() => {});
+};
+
+const shopSections = computed(() => {
+  const needle = filter.value.trim().toLowerCase();
+  const matches = (name: string) => name.toLowerCase().includes(needle);
+
+  return [
+    {
+      title: "Waffen",
+      kind: "weapon" as const,
+      entries: catalog.weapons
+        .filter(weapon => weapon.price !== null && matches(weapon.name))
+        .map(weapon => ({
+          name: weapon.name,
+          cost: purchaseCostCopper(
+            { kind: "weapon", name: weapon.name },
+            gearCatalog.value
+          ),
+          rarity: undefined as Rarity | undefined
+        }))
+    },
+    {
+      title: "Rüstung",
+      kind: "armor" as const,
+      entries: catalog.armor
+        .filter(armor => armor.price !== null && matches(armor.name))
+        .map(armor => ({
+          name: armor.name,
+          cost: purchaseCostCopper(
+            { kind: "armor", name: armor.name },
+            gearCatalog.value
+          ),
+          rarity: armor.rarity
+        }))
+    },
+    {
+      title: "Gegenstände",
+      kind: "item" as const,
+      entries: catalog.items
+        .filter(item => isPurchasable(item.rarity, allowRare.value))
+        .filter(item => matches(item.name))
+        .map(item => ({
+          name: item.name,
+          cost: purchaseCostCopper(
+            { kind: "item", name: item.name },
+            gearCatalog.value
+          ),
+          rarity: item.rarity
+        }))
+    }
+  ].filter(section => section.entries.length > 0);
+});
 
 const missing = computed(() => {
   const texts: string[] = [];
@@ -341,6 +375,7 @@ const formatCopper = (copper: number) => {
 const addFreeItem = (name: string | null) => {
   if (!name || grantedFree.value.includes(name)) return;
   grantedFree.value.push(name);
+  freeItemSearch.value = "";
 };
 
 const buy = (kind: EquipmentPurchase["kind"], name: string) => {
