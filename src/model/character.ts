@@ -16,6 +16,8 @@ export interface CharacterState {
   kin: string;
   attributes: Record<string, Attribute>;
   appearance: Appearance;
+  pride: string;
+  darkSecret: string;
   skills: SkillRow[];
   xp: number;
   advancedMode: boolean;
@@ -23,6 +25,7 @@ export interface CharacterState {
   characterGear: GearSet;
   mounts: MountState[];
   willpower: number;
+  reputation: number;
   spellbook: string[];
   notes: string;
   money: Money;

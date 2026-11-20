@@ -39,6 +39,9 @@ describe("character store", () => {
     store.name = "X";
     store.xp = 42;
     store.picture = "data:image/png;base64,AAAA";
+    store.pride = "Stolz";
+    store.darkSecret = "Geheim";
+    store.reputation = 5;
     store.talents.push({
       name: "Axtkämpfer",
       level: 1,
@@ -53,6 +56,9 @@ describe("character store", () => {
     expect(store.name).toBe("");
     expect(store.xp).toBe(0);
     expect(store.picture).toBeUndefined();
+    expect(store.pride).toBe("");
+    expect(store.darkSecret).toBe("");
+    expect(store.reputation).toBe(0);
     expect(store.talents).toHaveLength(0);
     expect(store.mounts).toHaveLength(0);
     expect(store.attributes["Stärke"]!.value).toBe(0);
@@ -377,6 +383,19 @@ describe("character store", () => {
 
     store.spendExperience(10);
     expect(store.xp).toBe(0);
+  });
+
+  it("manages reputation points", () => {
+    const store = useCharacterStore();
+
+    store.gainReputation(4);
+    expect(store.reputation).toBe(4);
+
+    store.spendReputation(1);
+    expect(store.reputation).toBe(3);
+
+    store.spendReputation(9);
+    expect(store.reputation).toBe(0);
   });
 
   it("normalizes money (10 copper = 1 silver, 10 silver = 1 gold)", () => {

@@ -51,6 +51,8 @@ export const useCharacterStore = defineStore("character", () => {
 
   const appearance = ref<Appearance>({ face: "", body: "", clothing: "" });
   const picture = ref<string>();
+  const pride = ref("");
+  const darkSecret = ref("");
   const defaultSkills = (): SkillRow[] =>
     catalog.skills.map(({ name, attribute }) => ({
       name,
@@ -79,6 +81,7 @@ export const useCharacterStore = defineStore("character", () => {
   const mounts = ref<MountState[]>([]);
 
   const willpower = ref(0);
+  const reputation = ref(0);
   const spellbook = ref<string[]>([]);
   const notes = ref("");
   const money = ref({ gold: 0, silver: 0, copper: 0 });
@@ -91,6 +94,8 @@ export const useCharacterStore = defineStore("character", () => {
     attributes.value = defaultAttributes();
     appearance.value = { face: "", body: "", clothing: "" };
     picture.value = undefined;
+    pride.value = "";
+    darkSecret.value = "";
     skills.value = defaultSkills();
     xp.value = 0;
     advancedMode.value = false;
@@ -98,6 +103,7 @@ export const useCharacterStore = defineStore("character", () => {
     characterGear.value = defaultGearSet();
     mounts.value = [];
     willpower.value = 0;
+    reputation.value = 0;
     spellbook.value = [];
     notes.value = "";
     money.value = { gold: 0, silver: 0, copper: 0 };
@@ -377,6 +383,14 @@ export const useCharacterStore = defineStore("character", () => {
     xp.value = Math.max(0, xp.value - amount);
   };
 
+  const gainReputation = (amount = 1) => {
+    reputation.value += amount;
+  };
+
+  const spendReputation = (amount = 1) => {
+    reputation.value = Math.max(0, reputation.value - amount);
+  };
+
   // Umrechnung immer 10: 10 Kupfer = 1 Silber, 10 Silber = 1 Gold
   const normalizeMoney = () => {
     const total =
@@ -425,6 +439,8 @@ export const useCharacterStore = defineStore("character", () => {
     reset,
     appearance,
     picture,
+    pride,
+    darkSecret,
     skills,
     xp,
     advancedMode,
@@ -432,6 +448,7 @@ export const useCharacterStore = defineStore("character", () => {
     characterGear,
     mounts,
     willpower,
+    reputation,
     spellbook,
     notes,
     money,
@@ -473,6 +490,8 @@ export const useCharacterStore = defineStore("character", () => {
     spendWillpower,
     gainExperience,
     spendExperience,
+    gainReputation,
+    spendReputation,
     normalizeMoney,
     setMoneyField,
     addToSpellbook,
