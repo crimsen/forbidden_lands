@@ -11,6 +11,20 @@
       <q-btn
         flat
         color="primary"
+        icon="mdi-upload"
+        label="Layout exportieren"
+        @click="exportLayout"
+      />
+      <q-btn
+        flat
+        color="primary"
+        icon="mdi-download"
+        label="Layout importieren"
+        @click="importLayout"
+      />
+      <q-btn
+        flat
+        color="primary"
         icon="mdi-restore"
         label="Auf Standard zurücksetzen"
         @click="resetLayout"
@@ -83,7 +97,14 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Notify } from "quasar";
 import { findPanel, MAX_SPAN, MIN_SPAN } from "@/model/layout";
+import {
+  fileNameFor,
+  parseLayoutFile,
+  serializeLayoutFile
+} from "@/model/backup";
+import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import { useSettingsStore } from "@/stores/settings";
 
 const settings = useSettingsStore();
@@ -122,5 +143,35 @@ const setSpan = (id: string, span: number) => {
 
 const resetLayout = () => {
   void settings.resetLayout();
+};
+
+const exportLayout = async () => {
+  try {
+    const path = await saveTextFile(
+      fileNameFor("layout", "layout"),
+      serializeLayoutFile(settings.layout)
+    );
+    if (path)
+      Notify.create({ message: "Layout exportiert", color: "positive" });
+  } catch (error) {
+    Notify.create({
+      message: `Export fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
+};
+
+const importLayout = async () => {
+  try {
+    const raw = await openTextFile();
+    if (raw === null) return;
+    await settings.setLayout(parseLayoutFile(raw));
+    Notify.create({ message: "Layout importiert", color: "positive" });
+  } catch (error) {
+    Notify.create({
+      message: `Import fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
 };
 </script>
