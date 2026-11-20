@@ -41,4 +41,9 @@ export default defineBoot(async () => {
     createTauriPictureRepository(),
     session.characterId
   );
+  // Listeneintrag auch für Charaktere aus älteren Versionen anlegen.
+  await characters.ensure(
+    session.characterId,
+    character.name || "Neuer Charakter"
+  );
 });

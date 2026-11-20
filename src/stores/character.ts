@@ -33,11 +33,12 @@ export const useCharacterStore = defineStore("character", () => {
   const kin = ref("");
 
   // Startwerte kommen aus dem Regelwerk; Attribute beginnen bei 0.
-  const attributes = ref<Record<string, Attribute>>(
+  const defaultAttributes = (): Record<string, Attribute> =>
     Object.fromEntries(
       catalog.attributes.map(name => [name, { value: 0, health: 0 }] as const)
-    )
-  );
+    );
+
+  const attributes = ref<Record<string, Attribute>>(defaultAttributes());
 
   /** Ergänzt Attribute, die im Regelwerk neu hinzugekommen sind. */
   const reconcileAttributes = (attributeNames: string[]) => {
@@ -50,21 +51,22 @@ export const useCharacterStore = defineStore("character", () => {
 
   const appearance = ref<Appearance>({ face: "", body: "", clothing: "" });
   const picture = ref<string>();
-  const skills = ref<SkillRow[]>(
+  const defaultSkills = (): SkillRow[] =>
     catalog.skills.map(({ name, attribute }) => ({
       name,
       attribute,
       value: 0,
       draft: 0
-    }))
-  );
+    }));
+
+  const skills = ref<SkillRow[]>(defaultSkills());
   const xp = ref(0);
 
   const advancedMode = ref(false);
   const talents = ref<TalentRow[]>([]);
 
   // Alles Getragene des Charakters: Waffen, Rüstung, Verbrauchsgüter, Ausrüstung
-  const characterGear = ref<GearSet>({
+  const defaultGearSet = (): GearSet => ({
     weapons: catalog.initialWeapons().map(weapon => createEntry(weapon)),
     armor: [],
     consumables: catalog.consumables.map(consumableName =>
@@ -72,12 +74,34 @@ export const useCharacterStore = defineStore("character", () => {
     ),
     items: []
   });
+
+  const characterGear = ref<GearSet>(defaultGearSet());
   const mounts = ref<MountState[]>([]);
 
   const willpower = ref(0);
   const spellbook = ref<string[]>([]);
   const notes = ref("");
   const money = ref({ gold: 0, silver: 0, copper: 0 });
+
+  /** Setzt alles auf die Regelwerk-Defaults zurück (für einen neuen Charakter). */
+  const reset = () => {
+    name.value = "";
+    profession.value = "";
+    kin.value = "";
+    attributes.value = defaultAttributes();
+    appearance.value = { face: "", body: "", clothing: "" };
+    picture.value = undefined;
+    skills.value = defaultSkills();
+    xp.value = 0;
+    advancedMode.value = false;
+    talents.value = [];
+    characterGear.value = defaultGearSet();
+    mounts.value = [];
+    willpower.value = 0;
+    spellbook.value = [];
+    notes.value = "";
+    money.value = { gold: 0, silver: 0, copper: 0 };
+  };
 
   const kinTalent = computed(() => catalog.kinTalentFor(kin.value));
 
@@ -398,6 +422,7 @@ export const useCharacterStore = defineStore("character", () => {
     kin,
     attributes,
     reconcileAttributes,
+    reset,
     appearance,
     picture,
     skills,

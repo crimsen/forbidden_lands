@@ -72,6 +72,22 @@ describe("hydrateCharacter", () => {
     expect((await repo.load("c1"))?.name).toBe("Später");
   });
 
+  it("stops saving once disposed", async () => {
+    vi.useFakeTimers();
+    const repo = createMemoryCharacterRepository();
+    const store = useCharacterStore();
+    const hydration = await hydrateCharacter(store, repo, "c1");
+
+    store.name = "Erst";
+    await hydration.flush();
+    await hydration.dispose();
+
+    store.name = "Danach";
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect((await repo.load("c1"))?.name).toBe("Erst");
+  });
+
   it("leaves the picture out of the snapshot", async () => {
     const repo = createMemoryCharacterRepository();
     const store = useCharacterStore();
@@ -110,6 +126,17 @@ describe("hydratePicture", () => {
     expect(await repo.load("c1")).toBe("data:image/png;base64,AAAA");
 
     store.picture = undefined;
+    expect(await repo.load("c1")).toBeNull();
+  });
+
+  it("stops saving after the returned stop is called", async () => {
+    const repo = createMemoryPictureRepository();
+    const store = useCharacterStore();
+    const stop = await hydratePicture(store, repo, "c1");
+
+    stop();
+
+    store.picture = "data:image/png;base64,AAAA";
     expect(await repo.load("c1")).toBeNull();
   });
 });

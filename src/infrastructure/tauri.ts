@@ -1,5 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { CharacterRepository, CharacterState } from "@/model/character";
+import type {
+  CharacterRepository,
+  CharacterState,
+  CharacterSummary
+} from "@/model/character";
 import type { PictureRepository } from "@/model/character";
 import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
 
@@ -21,7 +25,13 @@ export const createTauriCharacterRepository = (
       characterId,
       state,
       rulesetRevisionId
-    })
+    }),
+  list: () => invoke<CharacterSummary[]>("list_characters"),
+  create: name => invoke<string>("create_character", { name }),
+  remove: characterId => invoke<void>("delete_character", { characterId }),
+  ensure: (characterId, name) =>
+    invoke<void>("ensure_character", { characterId, name }),
+  remember: characterId => invoke<void>("remember_character", { characterId })
 });
 
 export const createTauriRulesetRepository = (): RulesetRepository => ({

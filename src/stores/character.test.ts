@@ -34,6 +34,36 @@ describe("character store", () => {
     expect(store.attributes["Weisheit"]).toEqual({ value: 0, health: 0 });
   });
 
+  it("reset restores the catalog defaults", () => {
+    const store = useCharacterStore();
+    store.name = "X";
+    store.xp = 42;
+    store.picture = "data:image/png;base64,AAAA";
+    store.talents.push({
+      name: "Axtkämpfer",
+      level: 1,
+      draft: 1,
+      hasTeacher: false
+    });
+    store.addMount();
+    store.attributes["Stärke"]!.value = 3;
+
+    store.reset();
+
+    expect(store.name).toBe("");
+    expect(store.xp).toBe(0);
+    expect(store.picture).toBeUndefined();
+    expect(store.talents).toHaveLength(0);
+    expect(store.mounts).toHaveLength(0);
+    expect(store.attributes["Stärke"]!.value).toBe(0);
+    expect(store.skills.length).toBeGreaterThan(0);
+    expect(
+      store.characterGear.weapons.some(
+        entry => entry.data.name === "Unbewaffnet"
+      )
+    ).toBe(true);
+  });
+
   it("confirmSkill deducts the cumulative cost and applies the draft", () => {
     const store = useCharacterStore();
     const skill = store.skills.find(row => row.name === "Kraft");

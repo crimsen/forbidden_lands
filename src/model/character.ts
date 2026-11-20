@@ -32,9 +32,30 @@ export interface CharacterState {
  * Speicher für Charaktere. Jede Änderung wird als neue Revision angehängt,
  * `load` liefert den neuesten Zustand.
  */
+/** Kurzeintrag für die Charakterliste. */
+export interface CharacterSummary {
+  id: string;
+  name: string;
+  updatedAt: number;
+}
+
+/**
+ * Speicher für Charaktere. Jede Änderung wird als neue Revision angehängt,
+ * `load` liefert den neuesten Zustand.
+ */
 export interface CharacterRepository {
   load(characterId: string): Promise<CharacterState | null>;
   append(characterId: string, state: CharacterState): Promise<void>;
+  /** Alle nicht gelöschten Charaktere. */
+  list(): Promise<CharacterSummary[]>;
+  /** Legt einen neuen, leeren Charakter an und liefert dessen ID. */
+  create(name: string): Promise<string>;
+  /** Soft-Delete: verschwindet aus der Liste, Revisionen bleiben erhalten. */
+  remove(characterId: string): Promise<void>;
+  /** Sorgt für einen Listeneintrag, auch wenn schon Revisionen existieren. */
+  ensure(characterId: string, name: string): Promise<void>;
+  /** Merkt sich den zuletzt geöffneten Charakter. */
+  remember(characterId: string): Promise<void>;
 }
 
 /**

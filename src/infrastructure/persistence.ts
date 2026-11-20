@@ -14,6 +14,8 @@ const SAVE_DELAY_MS = 800;
 export interface CharacterHydration {
   /** Speichert ausstehende Änderungen sofort (z. B. beim Schließen). */
   flush(): Promise<void>;
+  /** Speichert ausstehendes und beendet das Mitschreiben des Stores. */
+  dispose(): Promise<void>;
 }
 
 /**
@@ -49,7 +51,7 @@ export const hydrateCharacter = async (
     await repo.append(characterId, snapshot());
   };
 
-  store.$subscribe(
+  const unsubscribe = store.$subscribe(
     () => {
       if (!ready) return;
       dirty = true;
@@ -65,30 +67,37 @@ export const hydrateCharacter = async (
     await saveNow();
   }
 
+  const flush = async () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    await saveNow();
+  };
+
   return {
-    async flush() {
-      if (timer) {
-        clearTimeout(timer);
-        timer = undefined;
-      }
-      await saveNow();
+    flush,
+    async dispose() {
+      await flush();
+      unsubscribe();
     }
   };
 };
 
 /**
  * Lädt das Bild in den Store und speichert es bei jeder Änderung sofort
- * (ein Bildwechsel ist eine seltene, explizite Aktion).
+ * (ein Bildwechsel ist eine seltene, explizite Aktion). Liefert eine Funktion,
+ * die das Mitschreiben beendet.
  */
 export const hydratePicture = async (
   store: CharacterStore,
   repo: PictureRepository,
   characterId: string
-): Promise<void> => {
+): Promise<() => void> => {
   const saved = await repo.load(characterId);
   if (saved !== null) store.picture = saved;
 
-  watch(
+  return watch(
     () => store.picture,
     picture => void repo.save(characterId, picture ?? null),
     { flush: "sync" }

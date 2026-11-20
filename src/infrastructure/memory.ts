@@ -1,6 +1,7 @@
 import type {
   CharacterRepository,
   CharacterState,
+  CharacterSummary,
   PictureRepository
 } from "@/model/character";
 import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
@@ -10,6 +11,17 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 export const createMemoryCharacterRepository = (): CharacterRepository => {
   const revisions = new Map<string, CharacterState[]>();
+  const characters = new Map<string, CharacterSummary>();
+  const meta = new Map<string, string>();
+
+  const touch = (characterId: string, name: string) => {
+    characters.set(characterId, {
+      id: characterId,
+      name,
+      updatedAt: Date.now()
+    });
+  };
+
   return {
     async load(characterId) {
       return revisions.get(characterId)?.at(-1) ?? null;
@@ -18,6 +30,24 @@ export const createMemoryCharacterRepository = (): CharacterRepository => {
       const list = revisions.get(characterId) ?? [];
       list.push(clone(state));
       revisions.set(characterId, list);
+      touch(characterId, state.name);
+    },
+    async list() {
+      return [...characters.values()].map(entry => clone(entry));
+    },
+    async create(name) {
+      const id = `char-${characters.size + 1}`;
+      touch(id, name);
+      return id;
+    },
+    async remove(characterId) {
+      characters.delete(characterId);
+    },
+    async ensure(characterId, name) {
+      if (!characters.has(characterId)) touch(characterId, name);
+    },
+    async remember(characterId) {
+      meta.set("current_character_id", characterId);
     }
   };
 };
