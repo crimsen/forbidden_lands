@@ -11,7 +11,7 @@ describe("rollNotation", () => {
         skill: "Nahkampf",
         weaponDice: 1
       })
-    ).toBe("3d6{Stärke}#Stärke + 2d6{Nahkampf}#Nahkampf + 1d6{Waffe}#Waffe");
+    ).toBe("3d6{Stärke}#A + 2d6{Nahkampf}#F + 1d6{Waffe}#W");
   });
 
   it("skips empty groups", () => {
@@ -23,7 +23,7 @@ describe("rollNotation", () => {
         skill: "Wissen",
         weaponDice: 0
       })
-    ).toBe("4d6{Verstand}#Verstand");
+    ).toBe("4d6{Verstand}#A");
   });
 
   it("ignores skill dice without a skill name", () => {
