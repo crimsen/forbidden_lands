@@ -7,7 +7,7 @@
         flat
         icon="mdi-plus"
         label="Reittier hinzufügen"
-        @click="store.addMount()"
+        @click="dialogOpen = true"
       />
     </div>
 
@@ -201,13 +201,16 @@
         </template>
       </q-table>
     </div>
+
+    <MountDialog v-model="dialogOpen" @save="addMount" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { QTableColumn } from "quasar";
 import AttributeComponent from "./AttributeComponent.vue";
+import MountDialog from "./MountDialog.vue";
 import { listGear, type CarrierOption, type MountState } from "@/model/gear";
 import { rideableAnimals } from "@/model/animals";
 import { useCharacterStore } from "@/stores/character";
@@ -217,6 +220,15 @@ defineProps<{ editing: boolean }>();
 
 const store = useCharacterStore();
 const catalog = useCatalogStore();
+
+const dialogOpen = ref(false);
+
+const addMount = (animalName: string, mountName: string) => {
+  store.addMount(animalName);
+  const mount = store.mounts.at(-1);
+  if (mount && mountName) store.renameMount(mount.id, mountName);
+  dialogOpen.value = false;
+};
 
 const animalNames = computed(() =>
   rideableAnimals(catalog.animals).map(animal => animal.name)

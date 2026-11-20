@@ -444,9 +444,10 @@ export const useCharacterStore = defineStore("character", () => {
     moveEntry(source, target, entryId);
   };
 
-  const addMount = () => {
-    const animal =
-      catalog.animals.find(row => row.rideable) ?? catalog.animals[0];
+  const addMount = (animalName?: string) => {
+    const animal = animalName
+      ? catalog.findAnimal(animalName)
+      : (catalog.animals.find(row => row.rideable) ?? catalog.animals[0]);
     if (animal) mounts.value.push(mountFromAnimal(animal));
   };
 
