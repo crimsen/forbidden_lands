@@ -36,7 +36,12 @@ pub fn run() {
             commands::load_ruleset,
             commands::append_ruleset_revision,
             commands::load_picture,
-            commands::save_picture
+            commands::save_picture,
+            commands::list_characters,
+            commands::create_character,
+            commands::ensure_character,
+            commands::delete_character,
+            commands::remember_character
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

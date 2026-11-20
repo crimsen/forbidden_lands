@@ -5,6 +5,7 @@ pub use sea_orm_migration::prelude::*;
 
 mod m20261120_000001_initial;
 mod m20261120_000002_character_picture;
+mod m20261120_000003_character;
 
 pub struct Migrator;
 
@@ -14,6 +15,7 @@ impl MigratorTrait for Migrator {
         vec![
             Box::new(m20261120_000001_initial::Migration),
             Box::new(m20261120_000002_character_picture::Migration),
+            Box::new(m20261120_000003_character::Migration),
         ]
     }
 }

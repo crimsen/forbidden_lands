@@ -5,7 +5,9 @@
 use tauri::State;
 
 use crate::db::{self, Db};
-use crate::model::{CharacterState, Ruleset, RulesetRevision};
+use crate::model::{
+    CharacterState, CharacterSummary, Ruleset, RulesetRevision,
+};
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -83,4 +85,44 @@ pub async fn save_picture(
     data: Option<String>,
 ) -> Result<(), String> {
     db::save_picture(&db.db, &character_id, data.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn list_characters(
+    db: State<'_, Db>,
+) -> Result<Vec<CharacterSummary>, String> {
+    db::list_characters(&db.db).await
+}
+
+#[tauri::command]
+pub async fn create_character(
+    db: State<'_, Db>,
+    name: String,
+) -> Result<String, String> {
+    db::create_character(&db.db, &name).await
+}
+
+#[tauri::command]
+pub async fn ensure_character(
+    db: State<'_, Db>,
+    character_id: String,
+    name: String,
+) -> Result<(), String> {
+    db::ensure_character(&db.db, &character_id, &name).await
+}
+
+#[tauri::command]
+pub async fn delete_character(
+    db: State<'_, Db>,
+    character_id: String,
+) -> Result<(), String> {
+    db::delete_character(&db.db, &character_id).await
+}
+
+#[tauri::command]
+pub async fn remember_character(
+    db: State<'_, Db>,
+    character_id: String,
+) -> Result<(), String> {
+    db::remember_character(&db.db, &character_id).await
 }

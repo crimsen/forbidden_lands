@@ -1,3 +1,4 @@
+pub mod character;
 pub mod character_picture;
 pub mod meta;
 pub mod revision;

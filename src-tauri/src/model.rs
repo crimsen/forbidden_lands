@@ -138,6 +138,15 @@ pub struct CharacterState {
     pub money: Money,
 }
 
+/// Kurzeintrag für die Charakterliste.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterSummary {
+    pub id: String,
+    pub name: String,
+    pub updated_at: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SkillTemplate {

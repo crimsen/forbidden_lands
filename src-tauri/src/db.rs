@@ -11,9 +11,13 @@ use sea_orm::{
     EntityTrait, QueryFilter, QueryOrder, Set,
 };
 
-use crate::entity::{character_picture, meta, revision, ruleset_revision};
+use crate::entity::{
+    character, character_picture, meta, revision, ruleset_revision,
+};
 use crate::migration::{Migrator, MigratorTrait};
-use crate::model::{CharacterState, Ruleset, RulesetRevision};
+use crate::model::{
+    CharacterState, CharacterSummary, Ruleset, RulesetRevision,
+};
 
 /// Geteilte Verbindung zur Datenbank (als Tauri-State verwaltet).
 pub struct Db {
@@ -90,6 +94,8 @@ pub async fn append_character_revision(
     .insert(db)
     .await
     .map_err(|error| error.to_string())?;
+
+    upsert_character(db, character_id, &state.name).await?;
     Ok(())
 }
 
@@ -194,6 +200,151 @@ pub async fn save_picture(
     Ok(())
 }
 
+/// Legt den Charakter-Kopfeintrag an oder aktualisiert Name und Zeitstempel.
+async fn upsert_character(
+    db: &DatabaseConnection,
+    character_id: &str,
+    name: &str,
+) -> Result<(), String> {
+    match character::Entity::find_by_id(character_id.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())?
+    {
+        Some(row) => {
+            let mut active: character::ActiveModel = row.into();
+            active.name = Set(name.to_owned());
+            active.updated_at = Set(now_millis());
+            active.update(db).await.map_err(|error| error.to_string())?;
+        }
+        None => {
+            let now = now_millis();
+            character::ActiveModel {
+                id: Set(character_id.to_owned()),
+                name: Set(name.to_owned()),
+                created_at: Set(now),
+                updated_at: Set(now),
+                deleted_at: Set(None),
+            }
+            .insert(db)
+            .await
+            .map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Alle nicht gelöschten Charaktere, zuletzt geändert zuerst.
+pub async fn list_characters(
+    db: &DatabaseConnection,
+) -> Result<Vec<CharacterSummary>, String> {
+    let rows = character::Entity::find()
+        .filter(character::Column::DeletedAt.is_null())
+        .order_by_desc(character::Column::UpdatedAt)
+        .all(db)
+        .await
+        .map_err(|error| error.to_string())?;
+
+    Ok(rows
+        .into_iter()
+        .map(|row| CharacterSummary {
+            id: row.id,
+            name: row.name,
+            updated_at: row.updated_at,
+        })
+        .collect())
+}
+
+/// Legt einen neuen, leeren Charakter an und liefert dessen ID.
+pub async fn create_character(
+    db: &DatabaseConnection,
+    name: &str,
+) -> Result<String, String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = now_millis();
+    character::ActiveModel {
+        id: Set(id.clone()),
+        name: Set(name.to_owned()),
+        created_at: Set(now),
+        updated_at: Set(now),
+        deleted_at: Set(None),
+    }
+    .insert(db)
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(id)
+}
+
+/// Sorgt dafür, dass ein Charakter einen Listeneintrag hat (z. B. nach einem Upgrade).
+pub async fn ensure_character(
+    db: &DatabaseConnection,
+    character_id: &str,
+    name: &str,
+) -> Result<(), String> {
+    let existing = character::Entity::find_by_id(character_id.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())?;
+    if existing.is_none() {
+        let now = now_millis();
+        character::ActiveModel {
+            id: Set(character_id.to_owned()),
+            name: Set(name.to_owned()),
+            created_at: Set(now),
+            updated_at: Set(now),
+            deleted_at: Set(None),
+        }
+        .insert(db)
+        .await
+        .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// Soft-Delete: verschwindet aus der Liste, die Revisionen bleiben erhalten.
+pub async fn delete_character(
+    db: &DatabaseConnection,
+    character_id: &str,
+) -> Result<(), String> {
+    if let Some(row) = character::Entity::find_by_id(character_id.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())?
+    {
+        let mut active: character::ActiveModel = row.into();
+        active.deleted_at = Set(Some(now_millis()));
+        active.update(db).await.map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// Merkt sich den zuletzt geöffneten Charakter.
+pub async fn remember_character(
+    db: &DatabaseConnection,
+    character_id: &str,
+) -> Result<(), String> {
+    meta_set(db, "current_character_id", character_id).await
+}
+
+async fn meta_set(
+    db: &DatabaseConnection,
+    key: &str,
+    value: &str,
+) -> Result<(), String> {
+    meta::Entity::delete_by_id(key.to_owned())
+        .exec(db)
+        .await
+        .map_err(|error| error.to_string())?;
+    meta::ActiveModel {
+        key: Set(key.to_owned()),
+        value: Set(value.to_owned()),
+    }
+    .insert(db)
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
 fn now_millis() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -282,6 +433,63 @@ mod tests {
             kin_options: vec!["Menschen".to_string()],
             profession_options: vec![],
         }
+    }
+
+    #[tokio::test]
+    async fn characters_are_listed_updated_and_soft_deleted() {
+        let db = memory_db().await;
+
+        let first = create_character(&db, "Erster").await.unwrap();
+        let second = create_character(&db, "Zweiter").await.unwrap();
+
+        append_character_revision(
+            &db,
+            "dev",
+            &first,
+            None,
+            &character("Erster (neu)"),
+        )
+        .await
+        .unwrap();
+
+        let listed = list_characters(&db).await.unwrap();
+        assert_eq!(listed.len(), 2);
+        assert_eq!(
+            listed.iter().find(|row| row.id == first).unwrap().name,
+            "Erster (neu)"
+        );
+
+        delete_character(&db, &second).await.unwrap();
+
+        let listed = list_characters(&db).await.unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].id, first);
+    }
+
+    #[tokio::test]
+    async fn ensure_character_is_idempotent() {
+        let db = memory_db().await;
+
+        ensure_character(&db, "c1", "Name").await.unwrap();
+        ensure_character(&db, "c1", "Anderer").await.unwrap();
+
+        let listed = list_characters(&db).await.unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].name, "Name");
+    }
+
+    #[tokio::test]
+    async fn remember_character_updates_the_meta_pointer() {
+        let db = memory_db().await;
+
+        remember_character(&db, "c9").await.unwrap();
+
+        assert_eq!(
+            meta_get_or_create(&db, "current_character_id")
+                .await
+                .unwrap(),
+            "c9"
+        );
     }
 
     #[tokio::test]
