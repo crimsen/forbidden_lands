@@ -1,0 +1,15 @@
+//! Versionierte Schema-Migrationen. Neue Schemaänderungen werden als weitere
+//! Migration angelegt und beim Start über `Migrator::up` nachgezogen.
+
+pub use sea_orm_migration::prelude::*;
+
+mod m20261120_000001_initial;
+
+pub struct Migrator;
+
+#[async_trait::async_trait]
+impl MigratorTrait for Migrator {
+    fn migrations() -> Vec<Box<dyn MigrationTrait>> {
+        vec![Box::new(m20261120_000001_initial::Migration)]
+    }
+}
