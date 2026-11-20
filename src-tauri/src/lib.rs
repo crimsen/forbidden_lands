@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod db;
+pub mod entity;
 pub mod model;
 
 use tauri::Manager;
