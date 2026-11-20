@@ -117,6 +117,13 @@
           <span class="text-grey-6">{{ group.description ?? "Würfel" }}:</span>
           {{ group.dice.map(die => die.value).join(", ") }}
         </div>
+        <div v-if="canPush" class="q-mt-sm">
+          <div v-if="failures > 0" class="text-caption text-grey-6">
+            {{ failures }} Attributschaden · +{{ failures }} WP ·
+            {{ failures }} Attributwürfel weniger
+          </div>
+          <q-btn outline color="primary" :label="pushLabel" @click="push" />
+        </div>
       </q-card-section>
 
       <q-card-section
@@ -143,8 +150,9 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { DiceResult, RollMessage } from "@/model/bridge";
-import { countSuccesses, rollNotation } from "@/model/roll";
+import { attributeFailures, countSuccesses, rollNotation } from "@/model/roll";
 import { useBridgeStore } from "@/stores/bridge";
+import { useCharacterStore } from "@/stores/character";
 
 const props = defineProps<{
   attribute: string;
@@ -155,6 +163,7 @@ const props = defineProps<{
 }>();
 
 const bridge = useBridgeStore();
+const character = useCharacterStore();
 
 const open = ref(false);
 const attributeDice = ref(0);
@@ -163,9 +172,28 @@ const weaponDice = ref(0);
 const loading = ref(false);
 const result = ref<DiceResult | null>(null);
 const notice = ref("");
+const pushCount = ref(0);
 
 const successes = computed(() =>
   result.value ? countSuccesses(result.value.groups) : 0
+);
+
+const failures = computed(() =>
+  result.value ? attributeFailures(result.value.groups, props.attribute) : 0
+);
+
+// Erster Push frei; Zwerge dürfen mit 1 WP pro weiterem Versuch erneut.
+const canPush = computed(
+  () =>
+    !!result.value &&
+    !loading.value &&
+    successes.value === 0 &&
+    (pushCount.value === 0 ||
+      (character.kin === "Zwerge" && character.willpower > 0))
+);
+
+const pushLabel = computed(() =>
+  pushCount.value === 0 ? "Strapazieren" : "Erneut strapazieren (1 WP)"
 );
 
 const label = computed(() =>
@@ -198,7 +226,24 @@ const show = () => {
   weaponDice.value = 0;
   result.value = null;
   notice.value = "";
+  pushCount.value = 0;
   open.value = true;
+};
+
+/** Strapazieren: Attribut-1en werden Schaden, WP und weniger Attributwürfel. */
+const push = () => {
+  if (!canPush.value) return;
+  if (pushCount.value > 0) character.spendWillpower(1);
+  const damage = failures.value;
+  if (damage > 0) {
+    const attribute = character.attributes[props.attribute];
+    if (attribute) attribute.health += damage;
+    character.gainWillpower(damage);
+  }
+  attributeDice.value = Math.max(0, attributeDice.value - damage);
+  pushCount.value++;
+  result.value = null;
+  notice.value = "";
 };
 
 const submit = async () => {
