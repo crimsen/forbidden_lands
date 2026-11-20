@@ -19,8 +19,12 @@ export interface SkillTemplate {
   attribute: SkillAttribute;
 }
 
+/** Wird erhöht, sobald sich die Kataloge ändern → neue Revision beim Start. */
+export const SEED_RULESET_VERSION = 1;
+
 /** Alle Stammdaten (Regelwerk) an einer Stelle: reine Daten, keine Regeln. */
 export interface Ruleset {
+  seedVersion: number;
   attributes: string[];
   weapons: Weapon[];
   armor: ArmorItem[];
@@ -37,6 +41,7 @@ export interface Ruleset {
 
 /** Stammdaten aus den TS-Katalogen — einmaliger Seed für eine leere Datenbank. */
 export const seedRuleset = (): Ruleset => ({
+  seedVersion: SEED_RULESET_VERSION,
   attributes: [...ATTRIBUTES],
   weapons: WEAPONS.map(weapon => ({ ...weapon })),
   armor: ARMOR_ITEMS.map(item => ({ ...item })),

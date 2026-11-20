@@ -1,5 +1,5 @@
 import { defineBoot } from "#q-app";
-import { seedRuleset } from "@/model/ruleset";
+import { seedRuleset, type Ruleset } from "@/model/ruleset";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharacterStore } from "@/stores/character";
 import {
@@ -12,11 +12,21 @@ import { hydrateCharacter } from "@/infrastructure/persistence";
 export default defineBoot(async () => {
   const session = await initialize();
 
-  // Stammdaten: aus der Datenbank laden oder einmalig aus dem TS-Seed anlegen.
+  // Stammdaten: neuesten Katalog laden, bei neuer Seed-Version eine Revision
+  // anhängen (so erreichen Katalogänderungen auch bestehende Installationen).
   const rulesets = createTauriRulesetRepository();
   const stored = await rulesets.load();
-  const ruleset = stored?.ruleset ?? seedRuleset();
-  const rulesetRevisionId = stored?.id ?? (await rulesets.append(ruleset));
+  const seed = seedRuleset();
+
+  let ruleset: Ruleset;
+  let rulesetRevisionId: string;
+  if (stored && stored.ruleset.seedVersion >= seed.seedVersion) {
+    ruleset = stored.ruleset;
+    rulesetRevisionId = stored.id;
+  } else {
+    ruleset = seed;
+    rulesetRevisionId = await rulesets.append(seed);
+  }
   useCatalogStore().hydrate(ruleset);
 
   // Charakter erst danach: die Startwerte kommen aus dem geladenen Regelwerk.

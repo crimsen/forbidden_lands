@@ -235,6 +235,7 @@ mod tests {
 
     fn ruleset() -> Ruleset {
         Ruleset {
+            seed_version: 1,
             attributes: vec!["Stärke".to_string()],
             weapons: vec![],
             armor: vec![],
@@ -248,6 +249,20 @@ mod tests {
             kin_options: vec!["Menschen".to_string()],
             profession_options: vec![],
         }
+    }
+
+    #[test]
+    fn ruleset_payload_without_new_fields_still_loads() {
+        let json = r#"{
+            "weapons": [], "armor": [], "items": [], "consumables": [],
+            "animals": [], "talents": [], "spells": [], "spellDisciplines": [],
+            "skills": [], "kinOptions": [], "professionOptions": []
+        }"#;
+
+        let ruleset: Ruleset = serde_json::from_str(json).unwrap();
+
+        assert_eq!(ruleset.seed_version, 0);
+        assert!(ruleset.attributes.is_empty());
     }
 
     #[tokio::test]

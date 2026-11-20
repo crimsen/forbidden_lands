@@ -17,6 +17,10 @@ describe("seedRuleset", () => {
     expect(ruleset.professionOptions).toContain("Kämpfer");
   });
 
+  it("trägt eine Seed-Version, damit Katalogänderungen erkannt werden", () => {
+    expect(seedRuleset().seedVersion).toBeGreaterThan(0);
+  });
+
   it("Fertigkeitsvorlagen tragen Name und Attribut, aber keinen Wert", () => {
     for (const skill of seedRuleset().skills) {
       expect(skill.name).toBeTruthy();

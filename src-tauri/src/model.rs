@@ -190,6 +190,11 @@ pub struct Spell {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Ruleset {
+    /// Version des Katalogs; steuert, wann beim Start eine neue Revision entsteht.
+    #[serde(default)]
+    pub seed_version: i64,
+    /// Fehlt in alten Revisionen → dann greift der Seed erneut.
+    #[serde(default)]
     pub attributes: Vec<String>,
     pub weapons: Vec<Weapon>,
     pub armor: Vec<ArmorItem>,
