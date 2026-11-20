@@ -28,6 +28,7 @@
         v-model="step"
         flat
         animated
+        keep-alive
         :header-nav="false"
         color="primary"
       >
@@ -295,7 +296,15 @@
           </div>
         </q-step>
 
-        <q-step :name="7" title="Erscheinung & Name">
+        <q-step :name="7" title="Ausrüstung" :done="step > 7">
+          <EquipmentStep
+            :profession="draft.profession"
+            :advanced="advanced"
+            :equipment="draft.equipment"
+          />
+        </q-step>
+
+        <q-step :name="8" title="Erscheinung & Name">
           <RuleNote :rules="STEP_RULES['Erscheinung & Name']" />
           <q-input
             v-model="draft.name"
@@ -378,6 +387,7 @@ import {
   type TalentChoice
 } from "@/model/creation";
 import type { ResourceDie } from "@/model/consumables";
+import EquipmentStep from "./EquipmentStep.vue";
 import RuleNote from "./RuleNote.vue";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharactersStore } from "@/stores/characters";
@@ -385,7 +395,7 @@ import { useCharactersStore } from "@/stores/characters";
 const catalog = useCatalogStore();
 const characters = useCharactersStore();
 
-const LAST_STEP = 7;
+const LAST_STEP = 8;
 
 const step = ref(0);
 const advanced = ref(false);
@@ -518,7 +528,7 @@ const stepViolations = computed<string[]>(() => {
         Boolean(draft.professionTalent),
         draft.generalTalents
       );
-    case 7:
+    case 8:
       return [
         ...requiredViolations(draft.kin, draft.profession, draft.age),
         ...(draft.name.trim() ? [] : ["Kein Name angegeben."])
