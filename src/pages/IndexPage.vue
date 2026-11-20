@@ -18,12 +18,31 @@
         v-for="entry in layout"
         :key="entry.id"
         class="sheet-panel"
+        :class="{ 'sheet-panel--collapsed': isCollapsed(entry.id) }"
         :style="{ '--span': entry.span }"
       >
-        <component
-          :is="panelComponents[entry.id]"
-          v-bind="panelProps(entry.id)"
-        />
+        <q-btn
+          class="panel-eye"
+          dense
+          flat
+          round
+          size="sm"
+          :icon="isCollapsed(entry.id) ? 'mdi-eye-off' : 'mdi-eye'"
+          :aria-label="
+            isCollapsed(entry.id) ? 'Panel ausklappen' : 'Panel einklappen'
+          "
+          @click="character.togglePanel(entry.id)"
+        >
+          <q-tooltip>
+            {{ isCollapsed(entry.id) ? "Ausklappen" : "Einklappen" }}
+          </q-tooltip>
+        </q-btn>
+        <div class="panel-body">
+          <component
+            :is="panelComponents[entry.id]"
+            v-bind="panelProps(entry.id)"
+          />
+        </div>
       </section>
     </div>
   </q-page>
@@ -47,9 +66,14 @@ import SpellsComponent from "@/components/SpellsComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";
 import WeaponsComponent from "@/components/WeaponsComponent.vue";
 import { useSettingsStore } from "@/stores/settings";
+import { useCharacterStore } from "@/stores/character";
 
 const isEditing = ref(false);
 const settings = useSettingsStore();
+const character = useCharacterStore();
+
+const isCollapsed = (panelId: string) =>
+  character.collapsedPanels.includes(panelId);
 
 const panelComponents: Record<string, Component> = {
   attributes: AttributesComponent,

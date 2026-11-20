@@ -66,6 +66,7 @@ body {
 }
 
 .sheet-panel {
+  position: relative;
   grid-column: span var(--span, 12);
   background: $parchment-light;
   border: 1px solid rgba(43, 33, 24, 0.3);
@@ -74,6 +75,22 @@ body {
     0 1px 3px rgba(0, 0, 0, 0.14);
   border-radius: 4px;
   padding: 0.75rem 0.9rem;
+}
+
+// Auge zum Ein-/Ausklappen, sitzt auf der Panel-Ecke
+.panel-eye {
+  position: absolute;
+  top: -0.8rem;
+  right: -0.8rem;
+  z-index: 2;
+  background: $parchment-light;
+  border: 1px solid rgba(43, 33, 24, 0.3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+// Eingeklappt: nur die Titelzeile (erstes Kind) bleibt sichtbar
+.sheet-panel--collapsed .panel-body > * > *:not(:first-child) {
+  display: none;
 }
 
 // Abschnittstitel innerhalb der Panels
