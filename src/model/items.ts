@@ -26,14 +26,11 @@ const item = (
   price: string,
   rarity: Rarity | undefined,
   description = ""
-): GearItem => ({
-  name,
-  weight,
-  quantity: 1,
-  price,
-  rarity,
-  description
-});
+): GearItem => {
+  const entry: GearItem = { name, weight, quantity: 1, price, description };
+  if (rarity) entry.rarity = rarity;
+  return entry;
+};
 
 export const ITEMS: GearItem[] = [
   // 1. Handelswaren – Ausrüstung und Reisebedarf

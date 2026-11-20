@@ -1,4 +1,6 @@
 import { loadOf } from "./load";
+import type { Attribute } from "./index";
+import type { Animal } from "./animals";
 import type { ArmorItem } from "./armor";
 import type { Consumable } from "./consumables";
 import type { GearItem } from "./items";
@@ -27,6 +29,14 @@ export interface MountState {
   id: string;
   name: string;
   animalName: string;
+  /** Stärke wie ein Charakter-Attribut: Wert plus erlittener Schaden. */
+  strength: Attribute;
+  agility: Attribute;
+  movement: number;
+  skills: string;
+  attack: string;
+  damage: string;
+  dead: boolean;
   gear: GearSet;
 }
 
@@ -48,6 +58,36 @@ export const emptyGearSet = (): GearSet => ({
   consumables: [],
   items: []
 });
+
+/** Überträgt die Spielwerte einer Tierart auf ein Reittier (frischer Schaden). */
+export const applyAnimalStats = (mount: MountState, animal: Animal) => {
+  mount.animalName = animal.name;
+  mount.strength = { value: animal.strength, health: animal.strength };
+  mount.agility = { value: animal.agility, health: animal.agility };
+  mount.movement = animal.movement;
+  mount.skills = animal.skills;
+  mount.attack = animal.attack;
+  mount.damage = animal.damage;
+};
+
+/** Neues Reittier einer Tierart. */
+export const mountFromAnimal = (animal: Animal): MountState => {
+  const mount: MountState = {
+    id: crypto.randomUUID(),
+    name: "",
+    animalName: animal.name,
+    strength: { value: 0, health: 0 },
+    agility: { value: 0, health: 0 },
+    movement: 0,
+    skills: "",
+    attack: "",
+    damage: "",
+    dead: false,
+    gear: emptyGearSet()
+  };
+  applyAnimalStats(mount, animal);
+  return mount;
+};
 
 export interface GearRow {
   id: string;

@@ -21,10 +21,11 @@ import {
   type ResourceDie
 } from "@/model/consumables";
 import {
+  applyAnimalStats,
   createEntry,
-  emptyGearSet,
   gearSetLoad,
   locateEntry,
+  mountFromAnimal,
   type GearEntry,
   type GearSet,
   type MountState
@@ -445,12 +446,7 @@ export const useCharacterStore = defineStore("character", () => {
   const addMount = () => {
     const animal =
       catalog.animals.find(row => row.rideable) ?? catalog.animals[0];
-    mounts.value.push({
-      id: crypto.randomUUID(),
-      name: "",
-      animalName: animal?.name ?? "",
-      gear: emptyGearSet()
-    });
+    if (animal) mounts.value.push(mountFromAnimal(animal));
   };
 
   const removeMount = (mountId: string) => {
@@ -464,13 +460,23 @@ export const useCharacterStore = defineStore("character", () => {
 
   const setMountAnimal = (mountId: string, animalName: string) => {
     const mount = mounts.value.find(row => row.id === mountId);
-    if (mount) mount.animalName = animalName;
+    const animal = catalog.findAnimal(animalName);
+    if (mount && animal) applyAnimalStats(mount, animal);
+  };
+
+  /** Ergänzt Reittiere aus alten Revisionen um Spielwerte und Tod-Status. */
+  const reconcileMounts = () => {
+    for (const mount of mounts.value) {
+      const animal = catalog.findAnimal(mount.animalName);
+      if (!mount.strength && animal) applyAnimalStats(mount, animal);
+      mount.dead ??= false;
+    }
   };
 
   const mountLoad = (mount: MountState) => gearSetLoad(mount.gear);
 
   const mountCapacity = (mount: MountState) =>
-    carryCapacity(catalog.findAnimal(mount.animalName)?.strength ?? 0);
+    carryCapacity(mount.strength.value);
 
   // --- Ressourcen ---------------------------------------------------------
 
@@ -593,6 +599,7 @@ export const useCharacterStore = defineStore("character", () => {
     removeMount,
     renameMount,
     setMountAnimal,
+    reconcileMounts,
     mountLoad,
     mountCapacity,
     gainWillpower,

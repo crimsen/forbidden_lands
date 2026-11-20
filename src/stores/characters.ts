@@ -67,6 +67,7 @@ export const useCharactersStore = defineStore("characters", () => {
     if (name && !character.name) character.name = name;
 
     character.reconcileAttributes(useCatalogStore().attributes);
+    character.reconcileMounts();
     await deps.characters.ensure(
       characterId,
       character.name || NEW_CHARACTER_NAME

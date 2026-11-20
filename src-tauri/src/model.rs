@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Attribute {
     pub value: i64,
@@ -120,6 +120,20 @@ pub struct MountState {
     pub id: String,
     pub name: String,
     pub animal_name: String,
+    #[serde(default)]
+    pub strength: Attribute,
+    #[serde(default)]
+    pub agility: Attribute,
+    #[serde(default)]
+    pub movement: i64,
+    #[serde(default)]
+    pub skills: String,
+    #[serde(default)]
+    pub attack: String,
+    #[serde(default)]
+    pub damage: String,
+    #[serde(default)]
+    pub dead: bool,
     pub gear: GearSet,
 }
 

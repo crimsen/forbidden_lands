@@ -3,7 +3,6 @@
     <div class="row items-center q-mb-sm">
       <div class="col text-subtitle1">Reittiere</div>
       <q-btn
-        v-if="editing"
         dense
         flat
         icon="mdi-plus"
@@ -26,10 +25,16 @@
               label="Tier"
               dense
               outlined
+              @update:model-value="
+                value => store.setMountAnimal(mount.id, value)
+              "
             />
           </template>
           <div v-else class="text-subtitle2">
             {{ mount.animalName || "Reittier" }}
+            <q-badge v-if="mount.dead" color="negative" class="q-ml-xs">
+              tot
+            </q-badge>
           </div>
         </div>
         <div class="col">
@@ -38,7 +43,14 @@
           </template>
           <div v-else class="text-body2">{{ mount.name || "–" }}</div>
         </div>
-        <div v-if="editing" class="col-auto">
+        <div v-if="editing" class="col-auto row items-center no-wrap">
+          <q-toggle
+            v-model="mount.dead"
+            dense
+            color="negative"
+            label="tot"
+            class="q-mr-xs"
+          />
           <q-btn
             dense
             flat
@@ -53,8 +65,80 @@
         </div>
       </div>
 
-      <div v-if="statsFor(mount)" class="text-caption text-grey-6 q-mb-xs">
-        {{ statsFor(mount) }}
+      <div
+        v-if="descriptionOf(mount)"
+        class="text-caption text-grey-6 q-mb-xs"
+      >
+        {{ descriptionOf(mount) }}
+      </div>
+
+      <div class="row items-center q-mb-xs">
+        <div class="col text-body2">Stärke</div>
+        <AttributeComponent
+          :model-value="mount.strength"
+          :editing="editing"
+          class="col-auto"
+        />
+      </div>
+      <div class="row items-center q-mb-xs">
+        <div class="col text-body2">Geschicklichkeit</div>
+        <AttributeComponent
+          :model-value="mount.agility"
+          :editing="editing"
+          class="col-auto"
+        />
+      </div>
+
+      <div class="row items-center q-col-gutter-sm q-mb-xs">
+        <div class="col">
+          <q-input
+            v-if="editing"
+            v-model.number="mount.movement"
+            type="number"
+            label="Bewegung"
+            dense
+            outlined
+          />
+          <div v-else class="text-caption text-grey-6">
+            Bewegung {{ mount.movement }}
+          </div>
+        </div>
+        <div class="col">
+          <q-input
+            v-if="editing"
+            v-model="mount.skills"
+            label="Fertigkeiten"
+            dense
+            outlined
+          />
+          <div v-else class="text-caption text-grey-6">
+            {{ mount.skills || "–" }}
+          </div>
+        </div>
+        <div class="col">
+          <q-input
+            v-if="editing"
+            v-model="mount.attack"
+            label="Angriff"
+            dense
+            outlined
+          />
+          <div v-else class="text-caption text-grey-6">
+            Angriff {{ mount.attack || "–" }}
+          </div>
+        </div>
+        <div class="col">
+          <q-input
+            v-if="editing"
+            v-model="mount.damage"
+            label="Schaden"
+            dense
+            outlined
+          />
+          <div v-else class="text-caption text-grey-6">
+            Schaden {{ mount.damage || "–" }}
+          </div>
+        </div>
       </div>
 
       <div class="row items-center q-mb-xs">
@@ -126,6 +210,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { QTableColumn } from "quasar";
+import AttributeComponent from "./AttributeComponent.vue";
 import { listGear, type CarrierOption, type MountState } from "@/model/gear";
 import { rideableAnimals } from "@/model/animals";
 import { useCharacterStore } from "@/stores/character";
@@ -148,11 +233,8 @@ const carriers = computed<CarrierOption[]>(() => [
   }))
 ]);
 
-const statsFor = (mount: MountState) => {
-  const animal = catalog.findAnimal(mount.animalName);
-  if (!animal) return "";
-  return `Stärke ${animal.strength} · Geschicklichkeit ${animal.agility} · Bewegung ${animal.movement} · ${animal.skills} · Angriff ${animal.attack} (${animal.damage})`;
-};
+const descriptionOf = (mount: MountState) =>
+  catalog.findAnimal(mount.animalName)?.description ?? "";
 
 const rowsOf = (mount: MountState) => listGear(mount.gear);
 
