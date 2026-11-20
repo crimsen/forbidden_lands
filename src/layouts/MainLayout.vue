@@ -11,6 +11,18 @@
           @click="drawer = !drawer"
         />
         <q-toolbar-title>Verbotene Lande</q-toolbar-title>
+        <q-chip
+          dense
+          square
+          :icon="bridge.connected ? 'mdi-lan-connect' : 'mdi-lan-disconnect'"
+          :color="bridge.connected ? 'positive' : 'grey-8'"
+          text-color="white"
+          :label="
+            bridge.connected ? 'Extension verbunden' : 'Extension getrennt'
+          "
+        >
+          <q-tooltip>Owlbear-Bridge (Port 47823)</q-tooltip>
+        </q-chip>
       </q-toolbar>
     </q-header>
 
@@ -145,11 +157,13 @@ import {
 } from "@/model/backup";
 import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import NewCharacterWizard from "@/components/NewCharacterWizard.vue";
+import { useBridgeStore } from "@/stores/bridge";
 import { useCharactersStore } from "@/stores/characters";
 
 const route = useRoute();
 const router = useRouter();
 const characters = useCharactersStore();
+const bridge = useBridgeStore();
 
 const drawer = ref(false);
 const confirming = ref(false);
