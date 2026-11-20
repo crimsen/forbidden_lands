@@ -1,3 +1,5 @@
+import type { DiceGroup } from "./bridge";
+
 /** Würfelgruppen einer Probe: Attribut-, Fertigkeits- und Waffenwürfel. */
 export interface RollDice {
   attributeDice: number;
@@ -12,9 +14,9 @@ const group = (dice: number, marker: string, name: string) =>
   `${dice}d6{${marker}}#${name}`;
 
 /**
- * Dice+-Notation `x d6{A}#A + y d6{F}#F + z d6{W}#W`, wobei der Marker in den
- * Klammern die Würfelart festhält: A = Attribut, F = Fertigkeit, W = Waffe.
- * Gruppen ohne Würfel entfallen.
+ * Dice+-Notation `x d6{A}#Name + y d6{F}#Name + z d6{W}#Name`, wobei der Marker
+ * in den Klammern die Würfelart festhält: A = Attribut, F = Fertigkeit,
+ * W = Waffe. Gruppen ohne Würfel entfallen.
  */
 export const rollNotation = (roll: RollDice): string => {
   const parts: string[] = [];
@@ -28,3 +30,22 @@ export const rollNotation = (roll: RollDice): string => {
 
   return parts.join(" + ");
 };
+
+/** Erfolge sind Sechsen, gezählt über alle Gruppen (auch Waffenwürfel). */
+export const countSuccesses = (groups: DiceGroup[]): number =>
+  groups.reduce(
+    (sum, group) => sum + group.dice.filter(die => die.value === 6).length,
+    0
+  );
+
+/** Einsen in der Attributgruppe; lösen beim Strapazieren Schaden aus. */
+export const attributeFailures = (
+  groups: DiceGroup[],
+  attribute: string
+): number =>
+  groups
+    .filter(group => group.description === attribute)
+    .reduce(
+      (sum, group) => sum + group.dice.filter(die => die.value === 1).length,
+      0
+    );

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { rollNotation } from "./roll";
+import type { DiceGroup } from "./bridge";
+import { attributeFailures, countSuccesses, rollNotation } from "./roll";
+
+const group = (description: string, ...values: number[]): DiceGroup => ({
+  description,
+  dice: values.map(value => ({ value })),
+  total: values.reduce((sum, value) => sum + value, 0)
+});
 
 describe("rollNotation", () => {
   it("builds attribute, skill and weapon groups", () => {
@@ -34,5 +41,37 @@ describe("rollNotation", () => {
 
   it("has no notation without dice", () => {
     expect(rollNotation({ attributeDice: 0, attribute: "Stärke" })).toBe("");
+  });
+});
+
+describe("countSuccesses", () => {
+  it("counts sixes across all groups", () => {
+    const groups = [
+      group("Stärke", 6, 1, 6),
+      group("Nahkampf", 6),
+      group("Waffe", 2, 5)
+    ];
+
+    expect(countSuccesses(groups)).toBe(3);
+  });
+
+  it("counts nothing without sixes", () => {
+    expect(countSuccesses([group("Stärke", 1, 2, 5)])).toBe(0);
+  });
+});
+
+describe("attributeFailures", () => {
+  it("counts ones in the attribute group only", () => {
+    const groups = [
+      group("Stärke", 1, 6, 1),
+      group("Nahkampf", 1),
+      group("Waffe", 1)
+    ];
+
+    expect(attributeFailures(groups, "Stärke")).toBe(2);
+  });
+
+  it("ignores other attributes", () => {
+    expect(attributeFailures([group("Verstand", 1)], "Stärke")).toBe(0);
   });
 });
