@@ -88,7 +88,7 @@
     </q-dialog>
 
     <q-page-container>
-      <NewCharacterComponent v-if="!characters.currentId" />
+      <NewCharacterWizard v-if="characters.creating || !characters.currentId" />
       <router-view v-else />
     </q-page-container>
   </q-layout>
@@ -97,7 +97,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { CharacterSummary } from "@/model/character";
-import NewCharacterComponent from "@/components/NewCharacterComponent.vue";
+import NewCharacterWizard from "@/components/NewCharacterWizard.vue";
 import { useCharactersStore } from "@/stores/characters";
 
 const characters = useCharactersStore();
@@ -113,7 +113,7 @@ const open = (characterId: string) => {
 
 const create = () => {
   drawer.value = false;
-  void characters.create();
+  characters.startCreate();
 };
 
 const askRemove = (entry: CharacterSummary) => {
