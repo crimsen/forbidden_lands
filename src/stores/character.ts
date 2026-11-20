@@ -468,8 +468,19 @@ export const useCharacterStore = defineStore("character", () => {
   /** Ergänzt Reittiere aus alten Revisionen um Spielwerte und Tod-Status. */
   const reconcileMounts = () => {
     for (const mount of mounts.value) {
-      const animal = catalog.findAnimal(mount.animalName);
-      if (!mount.strength && animal) applyAnimalStats(mount, animal);
+      if (!mount.strength) {
+        const animal = catalog.findAnimal(mount.animalName);
+        if (animal) {
+          applyAnimalStats(mount, animal);
+        } else {
+          mount.strength = { value: 0, health: 0 };
+          mount.agility = { value: 0, health: 0 };
+          mount.movement = 0;
+          mount.skills = "";
+          mount.attack = "";
+          mount.damage = "";
+        }
+      }
       mount.dead ??= false;
     }
   };
