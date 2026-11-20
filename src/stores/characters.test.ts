@@ -40,7 +40,7 @@ describe("characters store", () => {
 
     await store.create("B");
 
-    expect(character.name).toBe("");
+    expect(character.name).toBe("B");
     expect(character.xp).toBe(0);
     expect(character.skills.length).toBeGreaterThan(0);
   });
@@ -62,16 +62,26 @@ describe("characters store", () => {
     expect((await repo.load(second))?.name).toBe("Charakter B");
   });
 
-  it("falls back to a fresh character when the last one is deleted", async () => {
+  it("leaves no character open when the last one is deleted", async () => {
     const { store } = setup();
     await store.create("A");
-    const first = store.currentId;
 
-    await store.remove(first);
+    await store.remove(store.currentId);
 
-    expect(store.items).toHaveLength(1);
-    expect(store.currentId).not.toBe(first);
-    expect(store.items[0]?.id).toBe(store.currentId);
+    expect(store.items).toHaveLength(0);
+    expect(store.currentId).toBe("");
+  });
+
+  it("shows the live name of the open character", async () => {
+    const { store } = setup();
+    await store.create("Alt");
+    const entry = store.items[0];
+    if (!entry) throw new Error("Eintrag fehlt");
+
+    useCharacterStore().name = "Neu";
+
+    expect(store.displayName(entry)).toBe("Neu");
+    expect(entry.name).toBe("Alt");
   });
 
   it("keeps the current character when another one is deleted", async () => {

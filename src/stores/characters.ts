@@ -18,6 +18,8 @@ export interface CharacterDependencies {
 const NEW_CHARACTER_NAME = "Neuer Charakter";
 
 export const useCharactersStore = defineStore("characters", () => {
+  const character = useCharacterStore();
+
   const items = ref<CharacterSummary[]>([]);
   const currentId = ref("");
 
@@ -42,17 +44,29 @@ export const useCharactersStore = defineStore("characters", () => {
     items.value = await deps.characters.list();
   };
 
-  const open = async (characterId: string) => {
+  /**
+   * Listenname. Der offene Charakter liefert seinen Namen live aus dem Store,
+   * damit Tippen im Menü sofort sichtbar ist.
+   */
+  const displayName = (entry: CharacterSummary) =>
+    entry.id === currentId.value && character.name
+      ? character.name
+      : entry.name;
+
+  const open = async (characterId: string, name?: string) => {
     if (!deps) return;
     await release();
 
-    const character = useCharacterStore();
     const hydration = await hydrateCharacter(
       character,
       deps.characters,
       characterId
     );
     disposeCharacter = () => hydration.dispose();
+
+    // Ein frisch angelegter Charakter übernimmt den vergebenen Namen.
+    if (name && !character.name) character.name = name;
+
     character.reconcileAttributes(useCatalogStore().attributes);
     await deps.characters.ensure(
       characterId,
@@ -67,9 +81,10 @@ export const useCharactersStore = defineStore("characters", () => {
 
   const create = async (name = NEW_CHARACTER_NAME) => {
     if (!deps) return;
-    await open(await deps.characters.create(name));
+    await open(await deps.characters.create(name), name);
   };
 
+  /** Ohne verbleibenden Charakter bleibt die Liste leer (Erstellen-Seite). */
   const remove = async (characterId: string) => {
     if (!deps) return;
 
@@ -83,9 +98,17 @@ export const useCharactersStore = defineStore("characters", () => {
     if (currentId.value === "") {
       const next = items.value[0];
       if (next) await open(next.id);
-      else await create();
     }
   };
 
-  return { items, currentId, init, refresh, open, create, remove };
+  return {
+    items,
+    currentId,
+    displayName,
+    init,
+    refresh,
+    open,
+    create,
+    remove
+  };
 });

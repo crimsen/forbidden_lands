@@ -35,5 +35,12 @@ export default defineBoot(async () => {
     characters: createTauriCharacterRepository(rulesetRevisionId),
     pictures: createTauriPictureRepository()
   });
-  await characters.open(session.characterId);
+
+  // Zuletzt geöffneten Charakter wiederherstellen; ohne Charakter bleibt die
+  // Liste leer, dann zeigt die Oberfläche die Erstellen-Seite.
+  await characters.refresh();
+  const target =
+    characters.items.find(entry => entry.id === session.characterId) ??
+    characters.items[0];
+  if (target) await characters.open(target.id);
 });
