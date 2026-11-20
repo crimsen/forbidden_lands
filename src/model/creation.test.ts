@@ -58,8 +58,9 @@ describe("Erschaffungsdaten", () => {
     expect(ageOptionsFor("Menschen")).toHaveLength(3);
   });
 
-  it("gibt jedem Handelsgegenstand und jeder Rüstung eine Verbreitung", () => {
-    for (const item of ITEMS) expect(item.rarity).toBeTruthy();
+  it("gibt jedem Handelsgegenstand einen Preis und jeder Rüstung eine Verbreitung", () => {
+    // Rohstoffe nennen in der Quelle keine Verbreitung.
+    for (const item of ITEMS) expect(item.price).toBeTruthy();
     for (const item of ARMOR_ITEMS) expect(item.rarity).toBeTruthy();
   });
 
