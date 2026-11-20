@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { DiceGroup } from "./bridge";
-import { attributeFailures, countSuccesses, rollNotation } from "./roll";
+import {
+  applyAttributeDamage,
+  attributeFailures,
+  countSuccesses,
+  rollNotation
+} from "./roll";
 
 const group = (description: string, ...values: number[]): DiceGroup => ({
   description,
@@ -73,5 +78,24 @@ describe("attributeFailures", () => {
 
   it("ignores other attributes", () => {
     expect(attributeFailures([group("Verstand", 1)], "Stärke")).toBe(0);
+  });
+});
+
+describe("applyAttributeDamage", () => {
+  it("adds damage to health", () => {
+    const attribute = { value: 3, health: 0 };
+
+    applyAttributeDamage(attribute, 2);
+
+    expect(attribute.health).toBe(2);
+  });
+
+  it("caps health at the attribute value", () => {
+    const attribute = { value: 3, health: 2 };
+
+    applyAttributeDamage(attribute, 2);
+
+    expect(attribute.health).toBe(3);
+    expect(attribute.value).toBe(3);
   });
 });

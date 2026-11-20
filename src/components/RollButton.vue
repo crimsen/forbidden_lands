@@ -150,7 +150,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { DiceResult, RollMessage } from "@/model/bridge";
-import { attributeFailures, countSuccesses, rollNotation } from "@/model/roll";
+import {
+  applyAttributeDamage,
+  attributeFailures,
+  countSuccesses,
+  rollNotation
+} from "@/model/roll";
 import { useBridgeStore } from "@/stores/bridge";
 import { useCharacterStore } from "@/stores/character";
 
@@ -237,7 +242,7 @@ const push = () => {
   const damage = failures.value;
   if (damage > 0) {
     const attribute = character.attributes[props.attribute];
-    if (attribute) attribute.health += damage;
+    if (attribute) applyAttributeDamage(attribute, damage);
     character.gainWillpower(damage);
   }
   attributeDice.value = Math.max(0, attributeDice.value - damage);

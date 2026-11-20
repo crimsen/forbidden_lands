@@ -1,4 +1,5 @@
 import type { DiceGroup } from "./bridge";
+import type { Attribute } from "./index";
 
 /** Würfelgruppen einer Probe: Attribut-, Fertigkeits- und Waffenwürfel. */
 export interface RollDice {
@@ -49,3 +50,11 @@ export const attributeFailures = (
       (sum, group) => sum + group.dice.filter(die => die.value === 1).length,
       0
     );
+
+/** Schaden auf ein Attribut; mehr als der Attributwert geht nicht. */
+export const applyAttributeDamage = (
+  attribute: Attribute,
+  damage: number
+): void => {
+  attribute.health = Math.min(attribute.value, attribute.health + damage);
+};
