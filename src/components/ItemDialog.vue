@@ -23,6 +23,9 @@
           dense
           outlined
           clearable
+          use-input
+          input-debounce="0"
+          @filter="onTemplateFilter"
           @update:model-value="applyTemplate"
         />
         <q-input v-model="draft.name" label="Name" dense outlined />
@@ -77,7 +80,18 @@ const open = defineModel<boolean>({ required: true });
 const catalog = useCatalogStore();
 
 const weights: GearWeight[] = ["Normal", "Leicht", "Schwer", "Winzig", "–"];
-const templateOptions = computed(() => catalog.items.map(item => item.name));
+const templateSearch = ref("");
+const templateOptions = computed(() => {
+  const needle = templateSearch.value.trim().toLowerCase();
+  return catalog.items
+    .map(item => item.name)
+    .filter(name => name.toLowerCase().includes(needle));
+});
+
+const onTemplateFilter = (val: string, update: (fn: () => void) => void) => {
+  templateSearch.value = val;
+  update(() => {});
+};
 
 const draft = reactive<GearItem>({ ...props.item });
 const templateName = ref<string>();
@@ -95,6 +109,7 @@ watch(
 const applyTemplate = (name?: string | null) => {
   const template = catalog.items.find(item => item.name === name);
   if (template) Object.assign(draft, template);
+  templateSearch.value = "";
 };
 
 const save = () => {

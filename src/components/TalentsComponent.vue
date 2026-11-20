@@ -52,6 +52,19 @@
         <q-card-section class="text-subtitle1"
           >Neues Talent lernen</q-card-section
         >
+        <q-input
+          v-model="search"
+          label="Filter"
+          dense
+          outlined
+          clearable
+          debounce="0"
+          class="q-mx-md q-mb-sm"
+        >
+          <template #prepend>
+            <q-icon name="mdi-magnify" />
+          </template>
+        </q-input>
         <q-list separator style="max-height: 60vh" class="scroll">
           <q-item v-for="talent in options" :key="talent.name">
             <q-item-section>
@@ -112,12 +125,15 @@ defineProps<{ editing: boolean }>();
 const store = useCharacterStore();
 const catalog = useCatalogStore();
 const dialog = ref(false);
+const search = ref("");
 
-const options = computed(() =>
-  catalog
+const options = computed(() => {
+  const needle = search.value.trim().toLowerCase();
+  return catalog
     .learnableTalents(store.profession, store.advancedMode)
     .filter(talent => !store.talents.some(row => row.name === talent.name))
-);
+    .filter(talent => talent.name.toLowerCase().includes(needle));
+});
 
 const learn = (name: string, hasTeacher: boolean) => {
   store.learnTalent(name, hasTeacher);
