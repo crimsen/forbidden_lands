@@ -43,7 +43,6 @@ import MountComponent from "@/components/MountComponent.vue";
 import NotesComponent from "@/components/NotesComponent.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
-import SpellbookComponent from "@/components/SpellbookComponent.vue";
 import SpellsComponent from "@/components/SpellsComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";
 import WeaponsComponent from "@/components/WeaponsComponent.vue";
@@ -60,7 +59,6 @@ const panelComponents: Record<string, Component> = {
   talents: TalentsComponent,
   load: LoadSummary,
   consumables: ConsumablesComponent,
-  spellbook: SpellbookComponent,
   weapons: WeaponsComponent,
   armor: ArmorComponent,
   items: ItemsComponent,

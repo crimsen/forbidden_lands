@@ -14,7 +14,6 @@ export const PANELS: PanelDefinition[] = [
   { id: "talents", title: "Talente", defaultSpan: 6 },
   { id: "load", title: "Traglast", defaultSpan: 6 },
   { id: "consumables", title: "Verbrauchsgüter", defaultSpan: 6 },
-  { id: "spellbook", title: "Zauberbuch", defaultSpan: 6 },
   { id: "weapons", title: "Waffen", defaultSpan: 12 },
   { id: "armor", title: "Rüstung", defaultSpan: 12 },
   { id: "items", title: "Ausrüstung", defaultSpan: 12 },
