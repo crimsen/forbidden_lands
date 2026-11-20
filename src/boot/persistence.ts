@@ -6,8 +6,10 @@ import {
   createTauriCharacterRepository,
   createTauriPictureRepository,
   createTauriRulesetRepository,
+  createTauriSettingsRepository,
   initialize
 } from "@/infrastructure/tauri";
+import { useSettingsStore } from "@/stores/settings";
 
 export default defineBoot(async () => {
   const session = await initialize();
@@ -28,6 +30,11 @@ export default defineBoot(async () => {
     rulesetRevisionId = await rulesets.append(seed);
   }
   useCatalogStore().hydrate(ruleset);
+
+  // App-weite Einstellungen (u. a. das Panel-Layout).
+  const settings = useSettingsStore();
+  settings.init({ settings: createTauriSettingsRepository() });
+  await settings.load();
 
   // Charakter erst danach: die Startwerte kommen aus dem geladenen Regelwerk.
   const characters = useCharactersStore();

@@ -6,6 +6,7 @@ import type {
 } from "@/model/character";
 import type { PictureRepository } from "@/model/character";
 import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
+import type { SettingsRepository } from "@/model/settings";
 
 export interface Session {
   deviceId: string;
@@ -43,4 +44,9 @@ export const createTauriPictureRepository = (): PictureRepository => ({
   load: characterId => invoke<string | null>("load_picture", { characterId }),
   save: (characterId, data) =>
     invoke<void>("save_picture", { characterId, data })
+});
+
+export const createTauriSettingsRepository = (): SettingsRepository => ({
+  load: key => invoke<string | null>("load_setting", { key }),
+  save: (key, value) => invoke<void>("save_setting", { key, value })
 });

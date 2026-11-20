@@ -5,6 +5,7 @@ import type {
   PictureRepository
 } from "@/model/character";
 import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
+import type { SettingsRepository } from "@/model/settings";
 
 /** Tiefe Kopie über JSON — entspricht dem, was die SQLite-Spalte speichert. */
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -79,6 +80,18 @@ export const createMemoryPictureRepository = (): PictureRepository => {
     async save(characterId, data) {
       if (data === null) pictures.delete(characterId);
       else pictures.set(characterId, data);
+    }
+  };
+};
+
+export const createMemorySettingsRepository = (): SettingsRepository => {
+  const settings = new Map<string, string>();
+  return {
+    async load(key) {
+      return settings.get(key) ?? null;
+    },
+    async save(key, value) {
+      settings.set(key, value);
     }
   };
 };
