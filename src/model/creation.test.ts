@@ -1,20 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { ANIMALS } from "./animals";
 import { ARMOR_ITEMS } from "./armor";
 import { ITEMS } from "./items";
 import { ATTRIBUTES } from "./index";
+import { WEAPONS } from "./weapons";
 import {
   AGE_STEPS,
   ageOptionsFor,
+  ALWAYS_GRANTED_ITEMS,
   attributeCap,
   attributeViolations,
+  isPurchasable,
   KIN_AGE_RANGES,
   KIN_ATTRIBUTES,
+  parsePriceCopper,
   PROFESSIONS,
+  PROFESSION_START_GEAR,
   professionSkills,
   skillCap,
   skillViolations,
   startingReputation,
-  talentViolations
+  STEP_RULES,
+  talentViolations,
+  WIZARD_STEPS
 } from "./creation";
 
 describe("Erschaffungsdaten", () => {
@@ -53,6 +61,61 @@ describe("Erschaffungsdaten", () => {
   it("gibt jedem Handelsgegenstand und jeder Rüstung eine Verbreitung", () => {
     for (const item of ITEMS) expect(item.rarity).toBeTruthy();
     for (const item of ARMOR_ITEMS) expect(item.rarity).toBeTruthy();
+  });
+
+  it("hat für jeden Schritt Regeln hinterlegt", () => {
+    for (const step of WIZARD_STEPS) {
+      expect(STEP_RULES[step].length).toBeGreaterThan(0);
+    }
+  });
+
+  it("ist für jeden Beruf hinterlegt", () => {
+    for (const profession of PROFESSIONS) {
+      const gear = PROFESSION_START_GEAR[profession.name];
+      expect(gear).toBeDefined();
+      expect(gear?.requirements.length).toBeGreaterThan(0);
+      expect(gear?.supplies.some(supply => supply.name === "Nahrung")).toBe(
+        true
+      );
+      expect(gear?.supplies.some(supply => supply.name === "Wasser")).toBe(
+        true
+      );
+    }
+  });
+
+  it("verweist in der Startausrüstung nur auf vorhandene Katalogeinträge", () => {
+    const catalog: Record<string, string[]> = {
+      weapon: WEAPONS.map(weapon => weapon.name),
+      armor: ARMOR_ITEMS.map(armor => armor.name),
+      item: ITEMS.map(item => item.name),
+      mount: ANIMALS.map(animal => animal.name)
+    };
+
+    for (const gear of Object.values(PROFESSION_START_GEAR)) {
+      for (const requirement of gear.requirements) {
+        for (const option of requirement.options ?? []) {
+          expect(catalog[requirement.kind]).toContain(option);
+        }
+      }
+    }
+    for (const name of ALWAYS_GRANTED_ITEMS) {
+      expect(catalog.item).toContain(name);
+    }
+  });
+
+  it("rechnet Rohpreise in Kupfer um", () => {
+    expect(parsePriceCopper("12 Kupfer")).toBe(12);
+    expect(parsePriceCopper("2 Silber")).toBe(20);
+    expect(parsePriceCopper("1 Gold")).toBe(100);
+    expect(parsePriceCopper("")).toBe(0);
+    expect(parsePriceCopper("Quatsch")).toBe(0);
+  });
+
+  it("schließt Seltenes nur bei aktivem Filter aus", () => {
+    expect(isPurchasable("Selten", false)).toBe(false);
+    expect(isPurchasable("Selten", true)).toBe(true);
+    expect(isPurchasable("Häufig", false)).toBe(true);
+    expect(isPurchasable(undefined, false)).toBe(true);
   });
 });
 

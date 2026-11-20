@@ -77,7 +77,14 @@ describe("characters store", () => {
       darkSecret: "",
       appearance: { face: "", body: "", clothing: "" },
       reputation: 1,
-      advancedMode: false
+      advancedMode: false,
+      equipment: {
+        rolledSilver: 0,
+        granted: [],
+        bought: [],
+        supplies: [],
+        mount: ""
+      }
     });
 
     expect(store.creating).toBe(false);

@@ -87,7 +87,14 @@ describe("character store", () => {
       darkSecret: "Geheim",
       appearance: { face: "F", body: "K", clothing: "K" },
       reputation: 1,
-      advancedMode: true
+      advancedMode: true,
+      equipment: {
+        rolledSilver: 0,
+        granted: [],
+        bought: [],
+        supplies: [],
+        mount: ""
+      }
     });
 
     expect(store.name).toBe("Neu");

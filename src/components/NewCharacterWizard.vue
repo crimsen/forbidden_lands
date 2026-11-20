@@ -361,8 +361,10 @@ import {
   talentViolations,
   type AgeCategory,
   type CharacterSetup,
+  type EquipmentPurchase,
   type TalentChoice
 } from "@/model/creation";
+import type { ResourceDie } from "@/model/consumables";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharactersStore } from "@/stores/characters";
 
@@ -389,7 +391,14 @@ const draft = reactive({
   pride: "",
   darkSecret: "",
   appearance: { face: "", body: "", clothing: "" },
-  name: ""
+  name: "",
+  equipment: {
+    rolledSilver: 0,
+    granted: [] as EquipmentPurchase[],
+    bought: [] as EquipmentPurchase[],
+    supplies: [] as { name: string; die: ResourceDie }[],
+    mount: ""
+  }
 });
 
 const appearanceFields = [
@@ -523,7 +532,14 @@ const buildSetup = (): CharacterSetup => ({
   darkSecret: draft.darkSecret,
   appearance: { ...draft.appearance },
   reputation: startingReputation(draft.age),
-  advancedMode: advanced.value
+  advancedMode: advanced.value,
+  equipment: {
+    rolledSilver: draft.equipment.rolledSilver,
+    granted: draft.equipment.granted.map(entry => ({ ...entry })),
+    bought: draft.equipment.bought.map(entry => ({ ...entry })),
+    supplies: draft.equipment.supplies.map(entry => ({ ...entry })),
+    mount: draft.equipment.mount
+  }
 });
 
 const finish = () => {
