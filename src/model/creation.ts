@@ -1,7 +1,8 @@
 import { ATTRIBUTES, type Appearance } from "./index";
-import { WEAPONS } from "./weapons";
+import { WEAPONS, type Weapon } from "./weapons";
+import type { ArmorItem } from "./armor";
+import type { GearItem, Rarity } from "./items";
 import type { ResourceDie } from "./consumables";
-import type { Rarity } from "./items";
 
 /**
  * Regeln der Charaktererschaffung aus `game_logic/character_erstellung_*.md`.
@@ -572,3 +573,27 @@ export interface EquipmentSetup {
   /** Reittier aus der Startausrüstung; leer = keines. */
   mount: string;
 }
+
+/** Die für die Startausrüstung relevanten Katalogteile. */
+export interface GearCatalog {
+  weapons: Weapon[];
+  armor: ArmorItem[];
+  items: GearItem[];
+}
+
+/** Kaufpreis in Kupfer: Waffen/Rüstung stehen in Silber, Handelswaren als Rohpreis. */
+export const purchaseCostCopper = (
+  purchase: EquipmentPurchase,
+  catalog: GearCatalog
+): number => {
+  if (purchase.kind === "weapon") {
+    const weapon = catalog.weapons.find(entry => entry.name === purchase.name);
+    return (weapon?.price ?? 0) * 10;
+  }
+  if (purchase.kind === "armor") {
+    const armor = catalog.armor.find(entry => entry.name === purchase.name);
+    return (armor?.price ?? 0) * 10;
+  }
+  const item = catalog.items.find(entry => entry.name === purchase.name);
+  return item ? parsePriceCopper(item.price) : 0;
+};

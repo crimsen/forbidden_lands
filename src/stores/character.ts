@@ -3,7 +3,13 @@ import { computed, ref } from "vue";
 import { skillRaiseTotal, type SkillRow } from "@/model/skill";
 import { talentRaiseTotal, type TalentRow } from "@/model/talents";
 import type { Appearance, Attribute } from "@/model";
-import type { CharacterSetup } from "@/model/creation";
+import {
+  purchaseCostCopper,
+  type CharacterSetup,
+  type EquipmentPurchase,
+  type EquipmentSetup,
+  type GearCatalog
+} from "@/model/creation";
 import type { Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
@@ -11,7 +17,8 @@ import {
   consumableForItem,
   downgradeDie,
   upgradeDie,
-  type Consumable
+  type Consumable,
+  type ResourceDie
 } from "@/model/consumables";
 import {
   createEntry,
@@ -150,6 +157,56 @@ export const useCharacterStore = defineStore("character", () => {
     darkSecret.value = setup.darkSecret;
     appearance.value = { ...setup.appearance };
     reputation.value = setup.reputation;
+    applyEquipment(setup.equipment);
+  };
+
+  const addPurchase = (
+    purchase: EquipmentPurchase,
+    gearCatalog: GearCatalog
+  ) => {
+    if (purchase.kind === "weapon") {
+      const weapon = gearCatalog.weapons.find(
+        row => row.name === purchase.name
+      );
+      if (weapon) addWeapon(weapon);
+      return;
+    }
+    if (purchase.kind === "armor") {
+      const armor = gearCatalog.armor.find(row => row.name === purchase.name);
+      if (armor) setArmor(armor);
+      return;
+    }
+    const item = gearCatalog.items.find(row => row.name === purchase.name);
+    if (item) addItem(item);
+  };
+
+  /** Startausrüstung, Vorräte, Reittier und Restgeld aus dem Wizard. */
+  const applyEquipment = (equipment: EquipmentSetup) => {
+    const gearCatalog: GearCatalog = {
+      weapons: catalog.weapons,
+      armor: catalog.armor,
+      items: catalog.items
+    };
+
+    for (const purchase of [...equipment.granted, ...equipment.bought]) {
+      addPurchase(purchase, gearCatalog);
+    }
+
+    for (const supply of equipment.supplies) {
+      setConsumableDie(supply.name, supply.die);
+    }
+
+    if (equipment.mount) {
+      addMount();
+      const mount = mounts.value.at(-1);
+      if (mount) setMountAnimal(mount.id, equipment.mount);
+    }
+
+    const spent = equipment.bought.reduce(
+      (total, purchase) => total + purchaseCostCopper(purchase, gearCatalog),
+      0
+    );
+    setMoneyField("copper", equipment.rolledSilver * 10 - spent);
   };
 
   const kinTalent = computed(() => catalog.kinTalentFor(kin.value));
@@ -269,6 +326,11 @@ export const useCharacterStore = defineStore("character", () => {
       characterGear.value.consumables.push(entry);
     }
     return entry;
+  };
+
+  /** Setzt den Ressourcenwürfel eines Verbrauchsguts (legt es bei Bedarf an). */
+  const setConsumableDie = (consumableName: string, die: ResourceDie) => {
+    ensureConsumable(consumableName).data.die = die;
   };
 
   const addItem = (item: GearItem) => {
@@ -518,6 +580,7 @@ export const useCharacterStore = defineStore("character", () => {
     removeItem,
     addConsumableUnit,
     useConsumable,
+    setConsumableDie,
     removeEntry,
     setEquipped,
     moveToMount,

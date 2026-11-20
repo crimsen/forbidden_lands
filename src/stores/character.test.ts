@@ -89,11 +89,11 @@ describe("character store", () => {
       reputation: 1,
       advancedMode: true,
       equipment: {
-        rolledSilver: 0,
-        granted: [],
-        bought: [],
-        supplies: [],
-        mount: ""
+        rolledSilver: 6,
+        granted: [{ kind: "weapon", name: "Messer" }],
+        bought: [{ kind: "item", name: "Seil, 10 Meter" }],
+        supplies: [{ name: "Pfeile", die: "W10" }],
+        mount: "Reitpferd"
       }
     });
 
@@ -114,6 +114,22 @@ describe("character store", () => {
     expect(store.reputation).toBe(1);
     expect(store.advancedMode).toBe(true);
     expect(store.xp).toBe(0); // reset vor dem Anwenden
+
+    // Ausrüstung: Messer gratis, Seil (2 Silber) gekauft, 6 Silber gewürfelt.
+    expect(
+      store.characterGear.weapons.some(entry => entry.data.name === "Messer")
+    ).toBe(true);
+    expect(
+      store.characterGear.items.some(
+        entry => entry.data.name === "Seil, 10 Meter"
+      )
+    ).toBe(true);
+    expect(
+      store.characterGear.consumables.find(row => row.data.name === "Pfeile")
+        ?.data.die
+    ).toBe("W10");
+    expect(store.mounts[0]?.animalName).toBe("Reitpferd");
+    expect(store.money).toEqual({ gold: 0, silver: 4, copper: 0 });
   });
 
   it("confirmSkill deducts the cumulative cost and applies the draft", () => {
