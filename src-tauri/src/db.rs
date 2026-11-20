@@ -213,7 +213,10 @@ async fn upsert_character(
     {
         Some(row) => {
             let mut active: character::ActiveModel = row.into();
-            active.name = Set(name.to_owned());
+            // Ein leerer Name im Snapshot darf den Listennamen nicht löschen.
+            if !name.is_empty() {
+                active.name = Set(name.to_owned());
+            }
             active.updated_at = Set(now_millis());
             active.update(db).await.map_err(|error| error.to_string())?;
         }

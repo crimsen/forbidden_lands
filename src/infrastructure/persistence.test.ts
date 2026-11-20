@@ -14,9 +14,10 @@ describe("hydrateCharacter", () => {
   it("writes an initial revision for a new character", async () => {
     const repo = createMemoryCharacterRepository();
     const store = useCharacterStore();
-    store.name = "Neu";
+    const hydration = await hydrateCharacter(store, repo, "c1");
 
-    await hydrateCharacter(store, repo, "c1");
+    store.name = "Neu";
+    await hydration.flush();
 
     expect((await repo.load("c1"))?.name).toBe("Neu");
   });
@@ -24,8 +25,9 @@ describe("hydrateCharacter", () => {
   it("loads a stored character into the store", async () => {
     const repo = createMemoryCharacterRepository();
     const first = useCharacterStore();
+    const firstHydration = await hydrateCharacter(first, repo, "c1");
     first.name = "Alt";
-    await hydrateCharacter(first, repo, "c1");
+    await firstHydration.flush();
 
     setActivePinia(createPinia());
     const second = useCharacterStore();
@@ -37,8 +39,9 @@ describe("hydrateCharacter", () => {
   it("does not overwrite a stored character with the defaults", async () => {
     const repo = createMemoryCharacterRepository();
     const first = useCharacterStore();
+    const firstHydration = await hydrateCharacter(first, repo, "c1");
     first.xp = 42;
-    await hydrateCharacter(first, repo, "c1");
+    await firstHydration.flush();
 
     setActivePinia(createPinia());
     const second = useCharacterStore();
@@ -91,10 +94,10 @@ describe("hydrateCharacter", () => {
   it("leaves the picture out of the snapshot", async () => {
     const repo = createMemoryCharacterRepository();
     const store = useCharacterStore();
+    const hydration = await hydrateCharacter(store, repo, "c1");
     store.name = "Test";
     store.picture = "data:image/png;base64,AAAA";
-
-    await hydrateCharacter(store, repo, "c1");
+    await hydration.flush();
 
     const stored = await repo.load("c1");
     expect(stored?.name).toBe("Test");

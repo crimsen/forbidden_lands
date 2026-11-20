@@ -13,11 +13,14 @@ export const createMemoryCharacterRepository = (): CharacterRepository => {
   const revisions = new Map<string, CharacterState[]>();
   const characters = new Map<string, CharacterSummary>();
   const meta = new Map<string, string>();
+  let created = 0;
 
   const touch = (characterId: string, name: string) => {
+    const existing = characters.get(characterId);
     characters.set(characterId, {
       id: characterId,
-      name,
+      // Ein leerer Name darf den Listennamen nicht löschen (wie in Rust).
+      name: name || existing?.name || "",
       updatedAt: Date.now()
     });
   };
@@ -36,7 +39,8 @@ export const createMemoryCharacterRepository = (): CharacterRepository => {
       return [...characters.values()].map(entry => clone(entry));
     },
     async create(name) {
-      const id = `char-${characters.size + 1}`;
+      created += 1;
+      const id = `char-${created}`;
       touch(id, name);
       return id;
     },

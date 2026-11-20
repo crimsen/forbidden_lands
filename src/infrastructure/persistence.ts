@@ -29,6 +29,7 @@ export const hydrateCharacter = async (
 ): Promise<CharacterHydration> => {
   const saved = await repo.load(characterId);
   if (saved) store.$patch(saved);
+  else store.reset();
 
   // Das Bild liegt in eigener Tabelle und gehört nicht in den Snapshot.
   const snapshot = (): CharacterState => {
