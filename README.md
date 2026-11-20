@@ -105,6 +105,13 @@ src-tauri/target/release/bundle/rpm/
 src-tauri/target/release/bundle/appimage/
 ```
 
+Auf sehr neuen Distributionen (z. B. Fedora 44) kann das von Tauri
+mitgelieferte `strip` an `.relr.dyn`-Sektionen scheitern. Workaround:
+
+```bash
+NO_STRIP=1 cargo tauri build
+```
+
 ### Windows nativ
 
 ```bash
