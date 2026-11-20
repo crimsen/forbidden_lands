@@ -1,0 +1,220 @@
+<template>
+  <q-btn
+    flat
+    dense
+    round
+    size="sm"
+    icon="mdi-dice-multiple"
+    :disable="!bridge.connected"
+    @click="show"
+  >
+    <q-tooltip>
+      {{ bridge.connected ? "Würfeln" : "Owlbear-Extension nicht verbunden" }}
+    </q-tooltip>
+  </q-btn>
+
+  <q-dialog v-model="open">
+    <q-card style="min-width: 320px; max-width: 92vw">
+      <q-card-section class="text-subtitle1">{{ label }}</q-card-section>
+
+      <q-card-section class="q-pt-none q-gutter-y-xs">
+        <div class="row items-center no-wrap">
+          <div class="col">
+            Attribut
+            <span class="text-caption text-grey-6">· {{ attribute }}</span>
+          </div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-minus"
+            :disable="loading || attributeDice <= 0"
+            @click="attributeDice--"
+          />
+          <div class="text-body2 dice-count">{{ attributeDice }}</div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-plus"
+            :disable="loading"
+            @click="attributeDice++"
+          />
+        </div>
+
+        <div v-if="skill" class="row items-center no-wrap">
+          <div class="col">
+            Fertigkeit
+            <span class="text-caption text-grey-6">· {{ skill }}</span>
+          </div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-minus"
+            :disable="loading || skillDice <= 0"
+            @click="skillDice--"
+          />
+          <div class="text-body2 dice-count">{{ skillDice }}</div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-plus"
+            :disable="loading"
+            @click="skillDice++"
+          />
+        </div>
+
+        <div class="row items-center no-wrap">
+          <div class="col">
+            Waffe
+            <span class="text-caption text-grey-6">· Waffe</span>
+          </div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-minus"
+            :disable="loading || weaponDice <= 0"
+            @click="weaponDice--"
+          />
+          <div class="text-body2 dice-count">{{ weaponDice }}</div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-plus"
+            :disable="loading"
+            @click="weaponDice++"
+          />
+        </div>
+
+        <div class="text-caption text-grey-6">{{ notation }}</div>
+        <div v-if="!bridge.connected" class="text-caption text-negative">
+          Owlbear-Extension nicht verbunden.
+        </div>
+      </q-card-section>
+
+      <q-card-section v-if="loading" class="text-center">
+        <q-spinner color="primary" size="2em" />
+        <div class="text-caption q-mt-xs">Dice+ würfelt …</div>
+      </q-card-section>
+
+      <q-card-section v-else-if="result" class="q-pt-none">
+        <div class="text-subtitle2">Gesamt: {{ result.totalValue }}</div>
+        <div
+          v-for="(group, index) in result.groups"
+          :key="index"
+          class="text-body2"
+        >
+          <span class="text-grey-6">{{ group.description ?? "Würfel" }}:</span>
+          {{ group.dice.map(die => die.value).join(", ") }}
+          <span class="text-grey-6">= {{ group.total }}</span>
+        </div>
+      </q-card-section>
+
+      <q-card-section
+        v-else-if="notice"
+        class="q-pt-none text-caption text-negative"
+      >
+        {{ notice }}
+      </q-card-section>
+
+      <q-card-actions align="right">
+        <q-btn flat label="Schließen" v-close-popup />
+        <q-btn
+          color="primary"
+          label="Würfeln"
+          :loading="loading"
+          :disable="!canRoll"
+          @click="submit"
+        />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import type { DiceResult, RollMessage } from "@/model/bridge";
+import { rollNotation } from "@/model/roll";
+import { useBridgeStore } from "@/stores/bridge";
+
+const props = defineProps<{
+  attribute: string;
+  attributeValue: number;
+  skill?: string;
+  skillValue?: number;
+}>();
+
+const bridge = useBridgeStore();
+
+const open = ref(false);
+const attributeDice = ref(0);
+const skillDice = ref(0);
+const weaponDice = ref(0);
+const loading = ref(false);
+const result = ref<DiceResult | null>(null);
+const notice = ref("");
+
+const label = computed(() =>
+  props.skill ? `${props.skill} (${props.attribute})` : props.attribute
+);
+
+const notation = computed(() =>
+  rollNotation({
+    attributeDice: attributeDice.value,
+    attribute: props.attribute,
+    skillDice: skillDice.value,
+    skill: props.skill,
+    weaponDice: weaponDice.value
+  })
+);
+
+const canRoll = computed(
+  () =>
+    bridge.connected &&
+    !loading.value &&
+    attributeDice.value + skillDice.value + weaponDice.value > 0
+);
+
+const show = () => {
+  attributeDice.value = Math.max(0, props.attributeValue);
+  skillDice.value = Math.max(0, props.skillValue ?? 0);
+  weaponDice.value = 0;
+  result.value = null;
+  notice.value = "";
+  open.value = true;
+};
+
+const submit = async () => {
+  loading.value = true;
+  result.value = null;
+  notice.value = "";
+  const message: RollMessage | null = await bridge.roll(
+    notation.value,
+    label.value
+  );
+  loading.value = false;
+  if (!message) {
+    notice.value = bridge.error || "Der Wurf ist fehlgeschlagen.";
+    return;
+  }
+  result.value = message.result ?? null;
+  if (!result.value) notice.value = "Die Antwort enthielt kein Ergebnis.";
+};
+</script>
+
+<style scoped>
+.dice-count {
+  min-width: 2em;
+  text-align: center;
+}
+</style>

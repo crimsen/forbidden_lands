@@ -26,6 +26,8 @@
         :name="row.name"
         :editing="editing"
         :xp="xpFor(row)"
+        :attribute="row.attribute"
+        :attribute-value="attributeValue(row)"
         @confirm="store.confirmSkill(row.name)"
       />
     </template>
@@ -52,6 +54,9 @@ const attributes = computed(() => catalog.attributes);
 
 const rowsByAttribute = (attribute: SkillAttribute) =>
   store.skills.filter(row => row.attribute === attribute);
+
+const attributeValue = (row: SkillRow) =>
+  store.attributes[row.attribute]?.value ?? 0;
 
 // für andere Zeilen schon verplante EP abziehen, damit man EP nicht doppelt vergibt
 const xpFor = (row: SkillRow) =>

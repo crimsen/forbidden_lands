@@ -56,13 +56,27 @@
         >
       </q-btn>
     </template>
+
+    <RollButton
+      :attribute="attribute"
+      :attribute-value="attributeValue"
+      :skill="name"
+      :skill-value="value"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import RollButton from "./RollButton.vue";
 import { skillRaiseCost, skillRaiseTotal } from "@/model/skill";
 
-defineProps<{ name: string; editing: boolean; xp: number }>();
+defineProps<{
+  name: string;
+  editing: boolean;
+  xp: number;
+  attribute: string;
+  attributeValue: number;
+}>();
 const emit = defineEmits<{ confirm: [] }>();
 
 const draft = defineModel<number>("draft", { required: true });
