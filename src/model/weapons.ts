@@ -85,11 +85,11 @@ export const WEAPONS: Weapon[] = [
   weapon("Krummsäbel", "1H", "+1", 2, "Arm", "Scharf, Stich, Haken, Parade", 8),
   weapon("Handaxt", "1H", "+2", 2, "Arm", "Scharf, Haken", 2),
   weapon("Streitaxt", "1H", "+2", 2, "Arm", "Schwer, Scharf, Haken", 6),
-  weapon("Zweihandaxt", "2H", "+2", 3, "Arm", "Schwer, Scharf, Haken", 24),
+  weapon("Zweihandaxt", "2H", "+2", 3, "Arm", "Schwer, Scharf, Haken", 18),
   weapon("Streitkolben", "1H", "+2", 1, "Arm", "Stumpf", 4),
   weapon("Morgenstern", "1H", "+2", 2, "Arm", "Stumpf", 8),
   weapon("Kriegshammer", "1H", "+2", 2, "Arm", "Stumpf, Haken", 12),
-  weapon("Flegel", "1H", "+1", 2, "Nah", "Stumpf", 16),
+  weapon("Kriegsflegel", "1H", "+1", 2, "Nah", "Stumpf", 16),
   weapon("Holzkeule", "1H", "+1", 1, "Arm", "Stumpf", 1),
   weapon("Große Holzkeule", "2H", "+1", 2, "Arm", "Schwer, Stumpf", 2),
   weapon(

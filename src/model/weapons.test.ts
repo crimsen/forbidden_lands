@@ -15,7 +15,7 @@ describe("weaponWeight", () => {
     expect(weaponWeight("Messer", "Leicht, Stich")).toBe("Leicht");
     expect(weaponWeight("Langschwert", "Schwer, Scharf")).toBe("Schwer");
     expect(weaponWeight("Etwas", "Winzig")).toBe("Winzig");
-    expect(weaponWeight("Flegel", "Stumpf")).toBe("Normal");
+    expect(weaponWeight("Kriegsflegel", "Stumpf")).toBe("Normal");
     expect(weaponWeight("Wurfaxt", "")).toBe("Normal");
   });
 
