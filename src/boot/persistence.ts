@@ -3,6 +3,7 @@ import { seedRuleset, type Ruleset } from "@/model/ruleset";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharactersStore } from "@/stores/characters";
 import {
+  createTauriBridgeRepository,
   createTauriCharacterRepository,
   createTauriPictureRepository,
   createTauriRulesetRepository,
@@ -10,6 +11,7 @@ import {
   initialize
 } from "@/infrastructure/tauri";
 import { useSettingsStore } from "@/stores/settings";
+import { useBridgeStore } from "@/stores/bridge";
 
 export default defineBoot(async () => {
   const session = await initialize();
@@ -35,6 +37,9 @@ export default defineBoot(async () => {
   const settings = useSettingsStore();
   settings.init({ settings: createTauriSettingsRepository() });
   await settings.load();
+
+  // Owlbear-Bridge: nur verbinden, der Verbindungsaufbau läuft im Hintergrund.
+  useBridgeStore().init({ bridge: createTauriBridgeRepository() });
 
   // Charakter erst danach: die Startwerte kommen aus dem geladenen Regelwerk.
   const characters = useCharactersStore();

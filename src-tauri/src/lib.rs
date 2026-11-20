@@ -1,3 +1,4 @@
+pub mod bridge;
 pub mod commands;
 pub mod db;
 pub mod entity;
@@ -34,6 +35,9 @@ pub fn run() {
             ))?;
             app.manage(Db { db: connection });
 
+            app.manage(bridge::Bridge::default());
+            bridge::spawn(app.handle().clone());
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -51,6 +55,8 @@ pub fn run() {
             commands::remember_character,
             commands::load_setting,
             commands::save_setting,
+            bridge::bridge_status,
+            bridge::bridge_roll,
             commands::write_text_file,
             commands::read_text_file
         ])

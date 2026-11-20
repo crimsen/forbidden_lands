@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { BridgeMessage, BridgeRepository } from "@/model/bridge";
 import type {
   CharacterRepository,
   CharacterState,
@@ -49,4 +51,17 @@ export const createTauriPictureRepository = (): PictureRepository => ({
 export const createTauriSettingsRepository = (): SettingsRepository => ({
   load: key => invoke<string | null>("load_setting", { key }),
   save: (key, value) => invoke<void>("save_setting", { key, value })
+});
+
+export const createTauriBridgeRepository = (): BridgeRepository => ({
+  status: () => invoke<boolean>("bridge_status"),
+  roll: (notation, label) => invoke<string>("bridge_roll", { notation, label }),
+  listen: async (onMessage, onStatus) => {
+    await listen<BridgeMessage>("bridge:message", event =>
+      onMessage(event.payload)
+    );
+    await listen<{ connected: boolean }>("bridge:status", event =>
+      onStatus(event.payload.connected)
+    );
+  }
 });

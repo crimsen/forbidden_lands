@@ -32,6 +32,39 @@
     </div>
 
     <q-card class="q-mt-md">
+      <div class="row items-center q-py-sm q-px-md">
+        <div class="col">
+          <div class="text-subtitle1">Owlbear-Bridge</div>
+          <div class="text-caption text-grey-6">
+            {{
+              bridge.connected
+                ? "Extension verbunden"
+                : "Keine Extension verbunden (Port 47823)"
+            }}
+          </div>
+        </div>
+        <q-btn
+          color="primary"
+          icon="mdi-dice-multiple"
+          label="Testwurf senden"
+          :disable="!bridge.connected"
+          @click="testRoll"
+        />
+      </div>
+      <div
+        v-if="bridge.error"
+        class="q-px-md q-pb-sm text-caption text-negative"
+      >
+        {{ bridge.error }}
+      </div>
+      <pre
+        v-if="bridge.last"
+        class="q-ma-md q-pa-sm bg-grey-2 text-caption"
+        style="max-height: 200px; overflow: auto"
+        >{{ JSON.stringify(bridge.last, null, 2) }}</pre>
+    </q-card>
+
+    <q-card class="q-mt-md">
       <div v-for="(entry, index) in layout" :key="entry.id">
         <q-separator v-if="index > 0" />
         <div
@@ -106,9 +139,13 @@ import {
 } from "@/model/backup";
 import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import { useSettingsStore } from "@/stores/settings";
+import { useBridgeStore } from "@/stores/bridge";
 
 const settings = useSettingsStore();
+const bridge = useBridgeStore();
 const dragIndex = ref<number | null>(null);
+
+const testRoll = () => void bridge.roll("3d6", "Testwurf");
 
 const layout = computed(() => settings.layout);
 

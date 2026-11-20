@@ -1,0 +1,265 @@
+//! Brücke zur Owlbear-Rodeo-Extension: ein WebSocket auf Loopback, über den die
+//! Extension Würfelaufträge bekommt und Ergebnisse zurückschickt.
+//!
+//! Protokoll (JSON, beide Richtungen):
+//!   ext → app  {"v":1,"type":"hello","token":"…"}
+//!   app → ext  {"v":1,"type":"ready","appVersion":"…"}
+//!   app → ext  {"v":1,"type":"roll","id":"…","notation":"3d6","label":"…"}
+//!   ext → app  {"v":1,"type":"roll-result","id":"…", …}
+//!   ext → app  {"v":1,"type":"roll-error","id":"…","message":"…"}
+
+use std::{sync::Mutex, time::Duration};
+
+use futures_util::{SinkExt, StreamExt};
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter, Manager, State};
+use tokio::{
+    net::{TcpListener, TcpStream},
+    sync::mpsc,
+    time::timeout,
+};
+use tokio_tungstenite::{accept_async, tungstenite::Message};
+
+pub const BRIDGE_PORT: u16 = 47_823;
+
+// shortcut: fester Token, ein Kopplungscode in der Oberfläche ersetzt ihn,
+// sobald die Bridge über den Testlauf hinaus benutzt wird.
+const BRIDGE_TOKEN: &str = "forbidden-lands-bridge";
+
+/// Ein Client gleichzeitig; eine zweite Verbindung übernimmt.
+#[derive(Default)]
+pub struct Bridge {
+    sender: Mutex<Option<(u64, mpsc::UnboundedSender<String>)>>,
+}
+
+impl Bridge {
+    fn set(&self, entry: Option<(u64, mpsc::UnboundedSender<String>)>) {
+        *self.sender.lock().expect("Bridge-Mutex") = entry;
+    }
+
+    fn is_connected(&self) -> bool {
+        self.sender.lock().expect("Bridge-Mutex").is_some()
+    }
+
+    fn clear(&self, generation: u64) {
+        let mut sender = self.sender.lock().expect("Bridge-Mutex");
+        if sender.as_ref().is_some_and(|(id, _)| *id == generation) {
+            *sender = None;
+        }
+    }
+
+    fn send(&self, text: String) -> Result<(), String> {
+        let sender = self.sender.lock().expect("Bridge-Mutex");
+        let (_, channel) =
+            sender.as_ref().ok_or("Keine Extension verbunden.")?;
+        channel
+            .send(text)
+            .map_err(|_| "Verbindung verloren.".into())
+    }
+}
+
+/// Startet den Listener im Hintergrund; ein belegter Port ist kein Absturz.
+pub fn spawn(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = listen(app).await {
+            log::warn!("Bridge nicht gestartet: {error}");
+        }
+    });
+}
+
+async fn listen(app: AppHandle) -> std::io::Result<()> {
+    let v4 = TcpListener::bind(("127.0.0.1", BRIDGE_PORT)).await?;
+    log::info!("Bridge lauscht auf localhost:{BRIDGE_PORT}");
+
+    // `localhost` löst je nach System auf IPv4 oder IPv6 auf — beide anbieten.
+    match TcpListener::bind(("::1", BRIDGE_PORT)).await {
+        Ok(listener) => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Err(error) = accept_loop(app, listener).await {
+                    log::warn!("Bridge (IPv6) beendet: {error}");
+                }
+            });
+        }
+        Err(error) => log::warn!("Bridge: kein IPv6-Listener ({error})"),
+    }
+
+    accept_loop(app, v4).await
+}
+
+async fn accept_loop(
+    app: AppHandle,
+    listener: TcpListener,
+) -> std::io::Result<()> {
+    loop {
+        let (stream, peer) = listener.accept().await?;
+        if !peer.ip().is_loopback() {
+            log::warn!(
+                "Bridge: Nicht-Loopback-Verbindung von {peer} abgelehnt"
+            );
+            continue;
+        }
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(error) = handle(app.clone(), stream).await {
+                log::warn!("Bridge-Verbindung beendet: {error}");
+            }
+        });
+    }
+}
+
+async fn handle<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    stream: TcpStream,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut socket = accept_async(stream).await?;
+
+    let hello = timeout(Duration::from_secs(10), socket.next())
+        .await
+        .map_err(|_| "Handshake-Timeout")?
+        .ok_or("Verbindung ohne Handshake geschlossen")??;
+    if hello_token(&hello.to_string()) != Some(BRIDGE_TOKEN.to_string()) {
+        socket.close(None).await?;
+        return Err("Handshake ohne gültigen Token".into());
+    }
+
+    socket
+        .send(Message::text(
+            json!({"v": 1, "type": "ready", "appVersion": env!("CARGO_PKG_VERSION")})
+                .to_string(),
+        ))
+        .await?;
+
+    let generation = {
+        let mut counter = NEXT_GENERATION.lock().expect("Bridge-Zähler");
+        *counter += 1;
+        *counter
+    };
+    let (sender, mut outgoing) = mpsc::unbounded_channel::<String>();
+    app.state::<Bridge>().set(Some((generation, sender)));
+    app.emit("bridge:status", json!({ "connected": true }))?;
+
+    let (mut sink, mut source) = socket.split();
+    loop {
+        tokio::select! {
+            message = outgoing.recv() => {
+                let Some(text) = message else { break };
+                sink.send(Message::text(text)).await?;
+            }
+            message = source.next() => {
+                let Some(message) = message else { break };
+                let message = message?;
+                if !message.is_text() {
+                    continue;
+                }
+                let text = message.into_text()?.to_string();
+                match serde_json::from_str::<Value>(&text) {
+                    Ok(value) => app.emit("bridge:message", value)?,
+                    Err(error) => log::warn!("Bridge: ungültiges JSON ({error}): {text}"),
+                }
+            }
+        }
+    }
+
+    app.state::<Bridge>().clear(generation);
+    // Eine zweite Verbindung kann den Sender schon übernommen haben.
+    let connected = app.state::<Bridge>().is_connected();
+    app.emit("bridge:status", json!({ "connected": connected }))?;
+    Ok(())
+}
+
+/// Token aus einer hello-Nachricht; `None` für alles andere.
+fn hello_token(text: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    if value.get("type")?.as_str()? != "hello" {
+        return None;
+    }
+    Some(value.get("token")?.as_str()?.to_string())
+}
+
+static NEXT_GENERATION: Mutex<u64> = Mutex::new(0);
+
+#[tauri::command]
+pub fn bridge_status(state: State<'_, Bridge>) -> bool {
+    state.is_connected()
+}
+
+#[tauri::command]
+pub fn bridge_roll(
+    state: State<'_, Bridge>,
+    notation: String,
+    label: String,
+) -> Result<String, String> {
+    let id = uuid::Uuid::new_v4().to_string();
+    let message = json!({"v": 1, "type": "roll", "id": id, "notation": notation, "label": label});
+    state.send(message.to_string())?;
+    Ok(id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tauri::{
+        test::{mock_builder, mock_context, noop_assets},
+        Listener,
+    };
+    use tokio_tungstenite::connect_async;
+
+    #[test]
+    fn nimmt_nur_hello_mit_token() {
+        assert_eq!(
+            hello_token(r#"{"type":"hello","token":"forbidden-lands-bridge"}"#),
+            Some("forbidden-lands-bridge".into())
+        );
+        assert_eq!(hello_token(r#"{"type":"roll","token":"x"}"#), None);
+        assert_eq!(hello_token(r#"{"type":"hello"}"#), None);
+        assert_eq!(hello_token("kein json"), None);
+    }
+
+    #[tokio::test]
+    async fn handshake_meldet_und_reicht_nachrichten_durch() {
+        let app = mock_builder()
+            .manage(Bridge::default())
+            .build(mock_context(noop_assets()))
+            .expect("Mock-App");
+        let (tx, mut emitted) = mpsc::unbounded_channel::<String>();
+        app.listen_any("bridge:message", move |event: tauri::Event| {
+            let _ = tx.send(event.payload().to_string());
+        });
+
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.expect("Port");
+        let addr = listener.local_addr().expect("Adresse");
+        let bridge_handle = app.handle().clone();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept");
+            let _ = handle(bridge_handle, stream).await;
+        });
+
+        let (mut client, _) = connect_async(format!("ws://{addr}"))
+            .await
+            .expect("verbinden");
+        client
+            .send(Message::text(
+                r#"{"type":"hello","token":"forbidden-lands-bridge"}"#,
+            ))
+            .await
+            .expect("hello");
+
+        let ready = client.next().await.expect("Antwort").expect("Frame");
+        assert!(ready.to_string().contains("\"ready\""));
+
+        client
+            .send(Message::text(
+                r#"{"type":"roll-result","id":"1","result":5}"#,
+            ))
+            .await
+            .expect("Ergebnis");
+        let received = timeout(Duration::from_secs(1), emitted.recv())
+            .await
+            .expect("Event-Timeout")
+            .expect("Event");
+        assert!(received.contains("\"roll-result\""));
+
+        client.close(None).await.expect("schließen");
+    }
+}

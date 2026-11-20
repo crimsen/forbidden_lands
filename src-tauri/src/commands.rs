@@ -146,7 +146,10 @@ pub async fn save_setting(
 
 /// Schreibt Text in eine Datei. Der Pfad kommt aus dem Speichern-Dialog.
 #[tauri::command]
-pub async fn write_text_file(path: String, contents: String) -> Result<(), String> {
+pub async fn write_text_file(
+    path: String,
+    contents: String,
+) -> Result<(), String> {
     std::fs::write(path, contents).map_err(|error| error.to_string())
 }
 
