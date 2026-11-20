@@ -34,7 +34,7 @@
           <q-item-section avatar>
             <q-icon name="mdi-account-outline" />
           </q-item-section>
-          <q-item-section>{{ entry.name || "Neuer Charakter" }}</q-item-section>
+          <q-item-section>{{ characters.displayName(entry) }}</q-item-section>
           <q-item-section side>
             <q-btn
               dense
@@ -77,7 +77,8 @@
           Charakter löschen?
         </q-card-section>
         <q-card-section class="q-pt-none text-body2">
-          „{{ pending?.name || "Neuer Charakter" }}“ verschwindet aus der Liste.
+          „{{ pending ? characters.displayName(pending) : "" }}“ verschwindet
+          aus der Liste.
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat label="Abbrechen" v-close-popup />
@@ -87,7 +88,8 @@
     </q-dialog>
 
     <q-page-container>
-      <router-view />
+      <NewCharacterComponent v-if="!characters.currentId" />
+      <router-view v-else />
     </q-page-container>
   </q-layout>
 </template>
@@ -95,6 +97,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { CharacterSummary } from "@/model/character";
+import NewCharacterComponent from "@/components/NewCharacterComponent.vue";
 import { useCharactersStore } from "@/stores/characters";
 
 const characters = useCharactersStore();

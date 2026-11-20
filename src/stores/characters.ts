@@ -49,9 +49,9 @@ export const useCharactersStore = defineStore("characters", () => {
    * damit Tippen im Menü sofort sichtbar ist.
    */
   const displayName = (entry: CharacterSummary) =>
-    entry.id === currentId.value && character.name
+    (entry.id === currentId.value && character.name
       ? character.name
-      : entry.name;
+      : entry.name) || NEW_CHARACTER_NAME;
 
   const open = async (characterId: string, name?: string) => {
     if (!deps) return;
