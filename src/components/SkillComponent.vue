@@ -60,6 +60,7 @@
     <RollButton
       :attribute="attribute"
       :attribute-value="attributeValue"
+      :attribute-health="attributeHealth"
       :skill="name"
       :skill-value="value"
     />
@@ -76,6 +77,7 @@ defineProps<{
   xp: number;
   attribute: string;
   attributeValue: number;
+  attributeHealth: number;
 }>();
 const emit = defineEmits<{ confirm: [] }>();
 

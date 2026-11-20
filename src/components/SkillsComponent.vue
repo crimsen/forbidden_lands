@@ -28,6 +28,7 @@
         :xp="xpFor(row)"
         :attribute="row.attribute"
         :attribute-value="attributeValue(row)"
+        :attribute-health="attributeHealth(row)"
         @confirm="store.confirmSkill(row.name)"
       />
     </template>
@@ -57,6 +58,9 @@ const rowsByAttribute = (attribute: SkillAttribute) =>
 
 const attributeValue = (row: SkillRow) =>
   store.attributes[row.attribute]?.value ?? 0;
+
+const attributeHealth = (row: SkillRow) =>
+  store.attributes[row.attribute]?.health ?? 0;
 
 // für andere Zeilen schon verplante EP abziehen, damit man EP nicht doppelt vergibt
 const xpFor = (row: SkillRow) =>

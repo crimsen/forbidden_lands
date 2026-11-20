@@ -108,7 +108,7 @@
       </q-card-section>
 
       <q-card-section v-else-if="result" class="q-pt-none">
-        <div class="text-subtitle2">Gesamt: {{ result.totalValue }}</div>
+        <div class="text-subtitle2">Erfolge: {{ successes }}</div>
         <div
           v-for="(group, index) in result.groups"
           :key="index"
@@ -116,7 +116,6 @@
         >
           <span class="text-grey-6">{{ group.description ?? "Würfel" }}:</span>
           {{ group.dice.map(die => die.value).join(", ") }}
-          <span class="text-grey-6">= {{ group.total }}</span>
         </div>
       </q-card-section>
 
@@ -144,12 +143,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { DiceResult, RollMessage } from "@/model/bridge";
-import { rollNotation } from "@/model/roll";
+import { countSuccesses, rollNotation } from "@/model/roll";
 import { useBridgeStore } from "@/stores/bridge";
 
 const props = defineProps<{
   attribute: string;
   attributeValue: number;
+  attributeHealth: number;
   skill?: string;
   skillValue?: number;
 }>();
@@ -163,6 +163,10 @@ const weaponDice = ref(0);
 const loading = ref(false);
 const result = ref<DiceResult | null>(null);
 const notice = ref("");
+
+const successes = computed(() =>
+  result.value ? countSuccesses(result.value.groups) : 0
+);
 
 const label = computed(() =>
   props.skill ? `${props.skill} (${props.attribute})` : props.attribute
@@ -186,7 +190,10 @@ const canRoll = computed(
 );
 
 const show = () => {
-  attributeDice.value = Math.max(0, props.attributeValue);
+  attributeDice.value = Math.max(
+    0,
+    props.attributeValue - props.attributeHealth
+  );
   skillDice.value = Math.max(0, props.skillValue ?? 0);
   weaponDice.value = 0;
   result.value = null;

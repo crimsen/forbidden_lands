@@ -13,7 +13,11 @@
         class="col-8"
         @update:model-value="store.attributes[name] = $event"
       />
-      <RollButton :attribute="name" :attribute-value="attribute.value" />
+      <RollButton
+        :attribute="name"
+        :attribute-value="attribute.value"
+        :attribute-health="attribute.health"
+      />
     </div>
   </div>
 </template>
