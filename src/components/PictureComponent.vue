@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { readImageAsDataUrl } from "@/model/image";
 import { useCharacterStore } from "@/stores/character";
 
 defineProps<{ editing: boolean }>();
@@ -26,8 +27,8 @@ defineProps<{ editing: boolean }>();
 const store = useCharacterStore();
 const file = ref<File | null>(null);
 
-watch(file, value => {
-  if (store.picture?.startsWith("blob:")) URL.revokeObjectURL(store.picture);
-  store.picture = value ? URL.createObjectURL(value) : undefined;
+// Als Data-URL speichern — eine blob:-URL wäre nach einem Neustart ungültig.
+watch(file, async value => {
+  store.picture = value ? await readImageAsDataUrl(value) : undefined;
 });
 </script>
