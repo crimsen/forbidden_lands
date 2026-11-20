@@ -71,6 +71,10 @@
       </section>
 
       <section class="sheet-panel sheet-panel--wide">
+        <BackgroundComponent :editing="isEditing" />
+      </section>
+
+      <section class="sheet-panel sheet-panel--wide">
         <NotesComponent />
       </section>
     </div>
@@ -82,6 +86,7 @@ import { ref } from "vue";
 import AppearanceComponent from "@/components/AppearanceComponent.vue";
 import ArmorComponent from "@/components/ArmorComponent.vue";
 import AttributesComponent from "@/components/AttributesComponent.vue";
+import BackgroundComponent from "@/components/BackgroundComponent.vue";
 import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue";
 import ConsumablesComponent from "@/components/ConsumablesComponent.vue";
 import ItemsComponent from "@/components/ItemsComponent.vue";
