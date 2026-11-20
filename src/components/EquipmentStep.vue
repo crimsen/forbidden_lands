@@ -1,7 +1,7 @@
 <template>
   <RuleNote :rules="STEP_RULES.Ausrüstung" />
 
-  <div class="row items-center q-gutter-sm">
+  <div class="row items-start q-gutter-sm q-mb-md">
     <div class="col">
       <div class="text-caption text-grey-6">Startgeld</div>
       <div class="text-body2">
@@ -9,24 +9,26 @@
         Ergebnis ein.
       </div>
     </div>
-    <q-input
-      v-model.number="equipment.rolledSilver"
-      type="number"
-      min="0"
-      label="Silber"
-      dense
-      outlined
-      style="width: 110px"
-      class="col-auto"
-    />
-  </div>
-
-  <div
-    class="text-caption q-mt-xs q-mb-md"
-    :class="purseCopper < 0 ? 'text-negative' : 'text-grey-6'"
-  >
-    Guthaben {{ formatCopper(purseCopper) }} · ausgegeben
-    {{ formatCopper(spentCopper) }}
+    <div class="col-auto">
+      <q-input
+        v-model.number="equipment.rolledSilver"
+        type="number"
+        min="0"
+        label="Silber"
+        dense
+        outlined
+        style="width: 110px"
+      />
+      <div
+        class="text-subtitle2 text-weight-bold q-mt-xs"
+        :class="purseCopper < 0 ? 'text-negative' : 'text-primary'"
+      >
+        Guthaben {{ formatCopper(purseCopper) }}
+      </div>
+      <div class="text-caption text-grey-6">
+        ausgegeben {{ formatCopper(spentCopper) }}
+      </div>
+    </div>
   </div>
 
   <div class="text-caption text-grey-6"
