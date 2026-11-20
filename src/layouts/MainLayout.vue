@@ -59,13 +59,15 @@
 
         <q-separator class="q-my-sm" />
 
-        <q-item disable>
+        <q-item to="/einstellungen" clickable @click="drawer = false">
           <q-item-section avatar>
-            <q-icon name="mdi-cloud-outline" />
+            <q-icon name="mdi-cog-outline" />
           </q-item-section>
           <q-item-section>
             <q-item-label>Einstellungen</q-item-label>
-            <q-item-label caption>Synchronisation folgt später</q-item-label>
+            <q-item-label caption
+              >Layout · Synchronisation folgt später</q-item-label
+            >
           </q-item-section>
         </q-item>
       </q-list>
@@ -88,23 +90,32 @@
     </q-dialog>
 
     <q-page-container>
-      <NewCharacterWizard v-if="characters.creating || !characters.currentId" />
+      <NewCharacterWizard v-if="showWizard" />
       <router-view v-else />
     </q-page-container>
   </q-layout>
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 import type { CharacterSummary } from "@/model/character";
 import NewCharacterWizard from "@/components/NewCharacterWizard.vue";
 import { useCharactersStore } from "@/stores/characters";
 
+const route = useRoute();
 const characters = useCharactersStore();
 
 const drawer = ref(false);
 const confirming = ref(false);
 const pending = ref<CharacterSummary | null>(null);
+
+/** Ohne Charakter zeigt die App den Wizard — außer auf der Einstellungsseite. */
+const showWizard = computed(
+  () =>
+    characters.creating ||
+    (!characters.currentId && route.path !== "/einstellungen")
+);
 
 const open = (characterId: string) => {
   drawer.value = false;
