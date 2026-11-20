@@ -1,4 +1,9 @@
-import type { CharacterRepository, CharacterState } from "@/model/character";
+import { watch } from "vue";
+import type {
+  CharacterRepository,
+  CharacterState,
+  PictureRepository
+} from "@/model/character";
 import type { useCharacterStore } from "@/stores/character";
 
 type CharacterStore = ReturnType<typeof useCharacterStore>;
@@ -23,8 +28,15 @@ export const hydrateCharacter = async (
   const saved = await repo.load(characterId);
   if (saved) store.$patch(saved);
 
-  const snapshot = () =>
-    JSON.parse(JSON.stringify(store.$state)) as CharacterState;
+  // Das Bild liegt in eigener Tabelle und gehört nicht in den Snapshot.
+  const snapshot = (): CharacterState => {
+    const state = JSON.parse(JSON.stringify(store.$state)) as Record<
+      string,
+      unknown
+    >;
+    delete state.picture;
+    return state as unknown as CharacterState;
+  };
 
   let ready = false;
   let dirty = false;
@@ -62,4 +74,23 @@ export const hydrateCharacter = async (
       await saveNow();
     }
   };
+};
+
+/**
+ * Lädt das Bild in den Store und speichert es bei jeder Änderung sofort
+ * (ein Bildwechsel ist eine seltene, explizite Aktion).
+ */
+export const hydratePicture = async (
+  store: CharacterStore,
+  repo: PictureRepository,
+  characterId: string
+): Promise<void> => {
+  const saved = await repo.load(characterId);
+  if (saved !== null) store.picture = saved;
+
+  watch(
+    () => store.picture,
+    picture => void repo.save(characterId, picture ?? null),
+    { flush: "sync" }
+  );
 };

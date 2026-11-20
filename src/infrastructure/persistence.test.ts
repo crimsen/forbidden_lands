@@ -1,7 +1,10 @@
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hydrateCharacter } from "./persistence";
-import { createMemoryCharacterRepository } from "./memory";
+import { hydrateCharacter, hydratePicture } from "./persistence";
+import {
+  createMemoryCharacterRepository,
+  createMemoryPictureRepository
+} from "./memory";
 import { useCharacterStore } from "@/stores/character";
 
 describe("hydrateCharacter", () => {
@@ -67,5 +70,46 @@ describe("hydrateCharacter", () => {
     await vi.advanceTimersByTimeAsync(1000);
 
     expect((await repo.load("c1"))?.name).toBe("Später");
+  });
+
+  it("leaves the picture out of the snapshot", async () => {
+    const repo = createMemoryCharacterRepository();
+    const store = useCharacterStore();
+    store.name = "Test";
+    store.picture = "data:image/png;base64,AAAA";
+
+    await hydrateCharacter(store, repo, "c1");
+
+    const stored = await repo.load("c1");
+    expect(stored?.name).toBe("Test");
+    expect(stored as unknown as Record<string, unknown>).not.toHaveProperty(
+      "picture"
+    );
+  });
+});
+
+describe("hydratePicture", () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it("loads the stored picture into the store", async () => {
+    const repo = createMemoryPictureRepository();
+    await repo.save("c1", "data:image/png;base64,AAAA");
+
+    const store = useCharacterStore();
+    await hydratePicture(store, repo, "c1");
+
+    expect(store.picture).toBe("data:image/png;base64,AAAA");
+  });
+
+  it("saves a change and clears the row when the picture is removed", async () => {
+    const repo = createMemoryPictureRepository();
+    const store = useCharacterStore();
+    await hydratePicture(store, repo, "c1");
+
+    store.picture = "data:image/png;base64,AAAA";
+    expect(await repo.load("c1")).toBe("data:image/png;base64,AAAA");
+
+    store.picture = undefined;
+    expect(await repo.load("c1")).toBeNull();
   });
 });

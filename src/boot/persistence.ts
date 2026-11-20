@@ -4,10 +4,11 @@ import { useCatalogStore } from "@/stores/catalog";
 import { useCharacterStore } from "@/stores/character";
 import {
   createTauriCharacterRepository,
+  createTauriPictureRepository,
   createTauriRulesetRepository,
   initialize
 } from "@/infrastructure/tauri";
-import { hydrateCharacter } from "@/infrastructure/persistence";
+import { hydrateCharacter, hydratePicture } from "@/infrastructure/persistence";
 
 export default defineBoot(async () => {
   const session = await initialize();
@@ -35,4 +36,9 @@ export default defineBoot(async () => {
   const character = useCharacterStore();
   await hydrateCharacter(character, characters, session.characterId);
   character.reconcileAttributes(catalog.attributes);
+  await hydratePicture(
+    character,
+    createTauriPictureRepository(),
+    session.characterId
+  );
 });

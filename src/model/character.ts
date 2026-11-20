@@ -16,7 +16,6 @@ export interface CharacterState {
   kin: string;
   attributes: Record<string, Attribute>;
   appearance: Appearance;
-  picture: string | undefined;
   skills: SkillRow[];
   xp: number;
   advancedMode: boolean;
@@ -36,4 +35,13 @@ export interface CharacterState {
 export interface CharacterRepository {
   load(characterId: string): Promise<CharacterState | null>;
   append(characterId: string, state: CharacterState): Promise<void>;
+}
+
+/**
+ * Speicher für das Charakterbild. Liegt bewusst außerhalb der Revisionen,
+ * damit das Bild nicht in jedem Snapshot mitkopiert wird.
+ */
+export interface PictureRepository {
+  load(characterId: string): Promise<string | null>;
+  save(characterId: string, data: string | null): Promise<void>;
 }

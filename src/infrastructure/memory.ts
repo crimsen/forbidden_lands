@@ -1,4 +1,8 @@
-import type { CharacterRepository, CharacterState } from "@/model/character";
+import type {
+  CharacterRepository,
+  CharacterState,
+  PictureRepository
+} from "@/model/character";
 import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
 
 /** Tiefe Kopie über JSON — entspricht dem, was die SQLite-Spalte speichert. */
@@ -28,6 +32,19 @@ export const createMemoryRulesetRepository = (): RulesetRepository => {
       const id = `rev-${revisions.length + 1}`;
       revisions.push({ id, ruleset: clone(ruleset) });
       return id;
+    }
+  };
+};
+
+export const createMemoryPictureRepository = (): PictureRepository => {
+  const pictures = new Map<string, string>();
+  return {
+    async load(characterId) {
+      return pictures.get(characterId) ?? null;
+    },
+    async save(characterId, data) {
+      if (data === null) pictures.delete(characterId);
+      else pictures.set(characterId, data);
     }
   };
 };
