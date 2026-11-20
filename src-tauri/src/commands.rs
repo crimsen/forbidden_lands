@@ -67,3 +67,20 @@ pub async fn append_ruleset_revision(
     let device_id = db::meta_get_or_create(&db.db, "device_id").await?;
     db::append_ruleset_revision(&db.db, &device_id, &ruleset).await
 }
+
+#[tauri::command]
+pub async fn load_picture(
+    db: State<'_, Db>,
+    character_id: String,
+) -> Result<Option<String>, String> {
+    db::load_picture(&db.db, &character_id).await
+}
+
+#[tauri::command]
+pub async fn save_picture(
+    db: State<'_, Db>,
+    character_id: String,
+    data: Option<String>,
+) -> Result<(), String> {
+    db::save_picture(&db.db, &character_id, data.as_deref()).await
+}

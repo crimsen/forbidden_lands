@@ -126,8 +126,6 @@ pub struct CharacterState {
     pub kin: String,
     pub attributes: HashMap<String, Attribute>,
     pub appearance: Appearance,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub picture: Option<String>,
     pub skills: Vec<SkillRow>,
     pub xp: i64,
     pub advanced_mode: bool,

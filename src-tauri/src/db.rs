@@ -11,7 +11,7 @@ use sea_orm::{
     EntityTrait, QueryFilter, QueryOrder, Set,
 };
 
-use crate::entity::{meta, revision, ruleset_revision};
+use crate::entity::{character_picture, meta, revision, ruleset_revision};
 use crate::migration::{Migrator, MigratorTrait};
 use crate::model::{CharacterState, Ruleset, RulesetRevision};
 
@@ -160,6 +160,40 @@ async fn latest_ruleset_revision(
         .map_err(|error| error.to_string())
 }
 
+pub async fn load_picture(
+    db: &DatabaseConnection,
+    character_id: &str,
+) -> Result<Option<String>, String> {
+    character_picture::Entity::find_by_id(character_id.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())
+        .map(|row| row.map(|model| model.data))
+}
+
+/// Speichert das Bild oder löscht es (`None`), wenn keines gesetzt ist.
+pub async fn save_picture(
+    db: &DatabaseConnection,
+    character_id: &str,
+    data: Option<&str>,
+) -> Result<(), String> {
+    character_picture::Entity::delete_by_id(character_id.to_owned())
+        .exec(db)
+        .await
+        .map_err(|error| error.to_string())?;
+
+    if let Some(data) = data {
+        character_picture::ActiveModel {
+            character_id: Set(character_id.to_owned()),
+            data: Set(data.to_owned()),
+        }
+        .insert(db)
+        .await
+        .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
 fn now_millis() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -196,7 +230,6 @@ mod tests {
                 body: String::new(),
                 clothing: String::new(),
             },
-            picture: None,
             skills: vec![],
             xp: 0,
             advanced_mode: false,
@@ -249,6 +282,23 @@ mod tests {
             kin_options: vec!["Menschen".to_string()],
             profession_options: vec![],
         }
+    }
+
+    #[tokio::test]
+    async fn picture_round_trips_and_clears() {
+        let db = memory_db().await;
+        assert!(load_picture(&db, "c1").await.unwrap().is_none());
+
+        save_picture(&db, "c1", Some("data:image/png;base64,AAAA"))
+            .await
+            .unwrap();
+        assert_eq!(
+            load_picture(&db, "c1").await.unwrap(),
+            Some("data:image/png;base64,AAAA".to_string())
+        );
+
+        save_picture(&db, "c1", None).await.unwrap();
+        assert!(load_picture(&db, "c1").await.unwrap().is_none());
     }
 
     #[test]
