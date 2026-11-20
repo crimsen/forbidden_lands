@@ -98,12 +98,13 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import type { CharacterSummary } from "@/model/character";
 import NewCharacterWizard from "@/components/NewCharacterWizard.vue";
 import { useCharactersStore } from "@/stores/characters";
 
 const route = useRoute();
+const router = useRouter();
 const characters = useCharactersStore();
 
 const drawer = ref(false);
@@ -120,11 +121,14 @@ const showWizard = computed(
 const open = (characterId: string) => {
   drawer.value = false;
   void characters.open(characterId);
+  // Immer zum Bogen — sonst bliebe man auf der Einstellungsseite.
+  void router.push("/");
 };
 
 const create = () => {
   drawer.value = false;
   characters.startCreate();
+  void router.push("/");
 };
 
 const askRemove = (entry: CharacterSummary) => {
