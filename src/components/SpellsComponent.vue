@@ -14,6 +14,7 @@
           :key="spell.name"
           dense
           class="q-mb-xs"
+          :class="{ 'spell-in-book': inBook(spell.name) }"
         >
           <template #header>
             <q-item-section>
@@ -31,16 +32,14 @@
                   round
                   size="sm"
                   :icon="
-                    store.spellbook.includes(spell.name)
-                      ? 'mdi-book-check'
-                      : 'mdi-book-plus'
+                    inBook(spell.name) ? 'mdi-book-check' : 'mdi-book-plus'
                   "
-                  :color="store.spellbook.includes(spell.name) ? 'primary' : ''"
+                  :color="inBook(spell.name) ? 'primary' : ''"
                   @click.stop="toggleSpellbook(spell.name)"
                 >
                   <q-tooltip>
                     {{
-                      store.spellbook.includes(spell.name)
+                      inBook(spell.name)
                         ? "aus dem Zauberbuch entfernen"
                         : "ins Zauberbuch schreiben"
                     }}
@@ -57,34 +56,6 @@
         </q-expansion-item>
       </template>
     </template>
-
-    <div class="text-caption text-grey-6 q-mt-md">Zauberbuch</div>
-    <div v-if="!store.spellbook.length" class="text-caption text-grey-6">
-      Noch keine Zauber eingetragen.
-    </div>
-    <div
-      v-for="name in store.spellbook"
-      :key="name"
-      class="row items-center no-wrap q-py-xs"
-    >
-      <div class="col text-body2">
-        {{ name }}
-        <span v-if="rankOf(name)" class="text-grey-6">
-          · Rang {{ rankOf(name) }}</span
-        >
-      </div>
-      <q-btn
-        dense
-        flat
-        round
-        size="sm"
-        icon="mdi-delete"
-        color="negative"
-        @click="store.removeFromSpellbook(name)"
-      >
-        <q-tooltip>aus dem Zauberbuch entfernen</q-tooltip>
-      </q-btn>
-    </div>
 
     <div class="text-caption text-grey-6 q-mt-sm">
       Hinweis: Die Regel für reduzierte Willenskraftpunkte durch das Zauberbuch
@@ -111,10 +82,10 @@ const disciplines = computed(() => catalog.spellDisciplines);
 const spellsOf = (discipline: SpellDiscipline) =>
   store.castableSpells.filter(spell => spell.discipline === discipline);
 
-const rankOf = (name: string) => catalog.findSpell(name)?.rank;
+const inBook = (name: string) => store.spellbook.includes(name);
 
 const toggleSpellbook = (name: string) => {
-  if (store.spellbook.includes(name)) store.removeFromSpellbook(name);
+  if (inBook(name)) store.removeFromSpellbook(name);
   else store.addToSpellbook(name);
 };
 
