@@ -24,6 +24,16 @@ describe("character store", () => {
     );
   });
 
+  it("reconciles attributes that are new in the catalog", () => {
+    const store = useCharacterStore();
+    store.attributes["Stärke"]!.value = 3;
+
+    store.reconcileAttributes(["Stärke", "Weisheit"]);
+
+    expect(store.attributes["Stärke"]!.value).toBe(3);
+    expect(store.attributes["Weisheit"]).toEqual({ value: 0, health: 0 });
+  });
+
   it("confirmSkill deducts the cumulative cost and applies the draft", () => {
     const store = useCharacterStore();
     const skill = store.skills.find(row => row.name === "Kraft");

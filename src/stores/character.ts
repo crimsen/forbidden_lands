@@ -39,6 +39,15 @@ export const useCharacterStore = defineStore("character", () => {
     )
   );
 
+  /** Ergänzt Attribute, die im Regelwerk neu hinzugekommen sind. */
+  const reconcileAttributes = (attributeNames: string[]) => {
+    for (const attributeName of attributeNames) {
+      if (!(attributeName in attributes.value)) {
+        attributes.value[attributeName] = { value: 0, health: 0 };
+      }
+    }
+  };
+
   const appearance = ref<Appearance>({ face: "", body: "", clothing: "" });
   const picture = ref<string>();
   const skills = ref<SkillRow[]>(
@@ -388,6 +397,7 @@ export const useCharacterStore = defineStore("character", () => {
     profession,
     kin,
     attributes,
+    reconcileAttributes,
     appearance,
     picture,
     skills,

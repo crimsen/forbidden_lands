@@ -27,9 +27,12 @@ export default defineBoot(async () => {
     ruleset = seed;
     rulesetRevisionId = await rulesets.append(seed);
   }
-  useCatalogStore().hydrate(ruleset);
+  const catalog = useCatalogStore();
+  catalog.hydrate(ruleset);
 
   // Charakter erst danach: die Startwerte kommen aus dem geladenen Regelwerk.
   const characters = createTauriCharacterRepository(rulesetRevisionId);
-  await hydrateCharacter(useCharacterStore(), characters, session.characterId);
+  const character = useCharacterStore();
+  await hydrateCharacter(character, characters, session.characterId);
+  character.reconcileAttributes(catalog.attributes);
 });
