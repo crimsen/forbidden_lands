@@ -4,7 +4,8 @@
       <div class="col">
         <div class="text-h6">Einstellungen</div>
         <div class="text-caption text-grey-6">
-          Panels per Ziehen verschieben und ihre Breite im Raster einstellen.
+          Panels per Ziehen verschieben (oder mit den Pfeilen) und ihre Breite
+          im Raster einstellen.
         </div>
       </div>
       <q-btn
@@ -17,25 +18,31 @@
     </div>
 
     <q-card class="q-mt-md">
-      <q-list separator>
-        <q-item
-          v-for="(entry, index) in layout"
-          :key="entry.id"
-          draggable="true"
+      <div v-for="(entry, index) in layout" :key="entry.id">
+        <q-separator v-if="index > 0" />
+        <div
+          class="row items-center q-py-sm q-px-md"
           :class="dragIndex === index ? 'bg-grey-3' : ''"
+          draggable="true"
+          style="-webkit-user-drag: element"
           @dragstart="dragIndex = index"
           @dragover.prevent
           @drop="onDrop(index)"
           @dragend="dragIndex = null"
         >
-          <q-item-section avatar>
-            <q-icon name="mdi-drag-vertical" style="cursor: move" />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label>{{ titleOf(entry.id) }}</q-item-label>
-            <q-item-label caption>Breite {{ entry.span }} / 12</q-item-label>
-          </q-item-section>
-          <q-item-section side style="min-width: 220px">
+          <q-icon
+            name="mdi-drag-vertical"
+            size="sm"
+            class="q-mr-sm"
+            style="cursor: move"
+          />
+          <div class="col">
+            <div>{{ titleOf(entry.id) }}</div>
+            <div class="text-caption text-grey-6">
+              Breite {{ entry.span }} / 12
+            </div>
+          </div>
+          <div class="col-auto q-mr-sm" style="min-width: 200px">
             <q-slider
               :model-value="entry.span"
               :min="MIN_SPAN"
@@ -45,9 +52,31 @@
               label-always
               @update:model-value="value => setSpan(entry.id, Number(value))"
             />
-          </q-item-section>
-        </q-item>
-      </q-list>
+          </div>
+          <div class="col-auto row no-wrap">
+            <q-btn
+              dense
+              flat
+              round
+              size="sm"
+              icon="mdi-arrow-up"
+              aria-label="Nach oben"
+              :disable="index === 0"
+              @click="moveBy(index, -1)"
+            />
+            <q-btn
+              dense
+              flat
+              round
+              size="sm"
+              icon="mdi-arrow-down"
+              aria-label="Nach unten"
+              :disable="index === layout.length - 1"
+              @click="moveBy(index, 1)"
+            />
+          </div>
+        </div>
+      </div>
     </q-card>
   </q-page>
 </template>
@@ -64,16 +93,25 @@ const layout = computed(() => settings.layout);
 
 const titleOf = (id: string) => findPanel(id)?.title ?? id;
 
-const onDrop = (index: number) => {
-  const from = dragIndex.value;
-  dragIndex.value = null;
-  if (from === null || from === index) return;
-
+const moveTo = (from: number, to: number) => {
+  if (from === to) return;
   const next = [...settings.layout];
   const [moved] = next.splice(from, 1);
   if (!moved) return;
-  next.splice(index, 0, moved);
+  next.splice(to, 0, moved);
   void settings.setLayout(next);
+};
+
+const onDrop = (index: number) => {
+  const from = dragIndex.value;
+  dragIndex.value = null;
+  if (from !== null) moveTo(from, index);
+};
+
+const moveBy = (index: number, delta: number) => {
+  const target = index + delta;
+  if (target < 0 || target >= settings.layout.length) return;
+  moveTo(index, target);
 };
 
 const setSpan = (id: string, span: number) => {
