@@ -24,8 +24,15 @@ export interface DiceResult {
   groups: DiceGroup[];
 }
 
-export interface RollMessage extends BridgeMessage {
+/** Antwort der Extension: das komplette Dice+-Paket, Ergebnis unter `result`. */
+export interface DiceResponse {
+  playerName?: string;
+  rollTarget?: string;
   result?: DiceResult;
+}
+
+export interface RollMessage extends BridgeMessage {
+  result?: DiceResponse;
 }
 
 /** Zugriff auf die Bridge; die Infrastruktur liefert die Implementierung. */

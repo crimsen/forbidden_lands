@@ -208,7 +208,7 @@ const submit = async () => {
     notice.value = bridge.error || "Der Wurf ist fehlgeschlagen.";
     return;
   }
-  result.value = message.result ?? null;
+  result.value = message.result?.result ?? null;
   console.log("[roll] Ergebnis", result.value);
   if (!result.value) notice.value = "Die Antwort enthielt kein Ergebnis.";
 };
