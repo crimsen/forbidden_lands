@@ -162,6 +162,12 @@ pub struct CharacterState {
     pub spellbook: Vec<String>,
     pub notes: String,
     pub money: Money,
+    /// Freitext: aktuelle kritische Verletzung; fehlt in alten Revisionen.
+    #[serde(default)]
+    pub critical_injury: String,
+    /// IDs der aktiven Zustände; fehlt in alten Revisionen.
+    #[serde(default)]
+    pub active_states: Vec<String>,
     /// Panel-IDs, die auf dem Bogen eingeklappt sind; fehlt in alten Revisionen.
     #[serde(default)]
     pub collapsed_panels: Vec<String>,
@@ -233,6 +239,15 @@ pub struct Spell {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StateDefinition {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub rule: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Ruleset {
     /// Version des Katalogs; steuert, wann beim Start eine neue Revision entsteht.
     #[serde(default)]
@@ -248,6 +263,9 @@ pub struct Ruleset {
     pub talents: Vec<Talent>,
     pub spells: Vec<Spell>,
     pub spell_disciplines: Vec<String>,
+    /// Fehlt in alten Revisionen.
+    #[serde(default)]
+    pub states: Vec<StateDefinition>,
     pub skills: Vec<SkillTemplate>,
     pub kin_options: Vec<String>,
     pub profession_options: Vec<String>,

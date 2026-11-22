@@ -485,6 +485,8 @@ mod tests {
                 silver: 0,
                 copper: 0,
             },
+            critical_injury: String::new(),
+            active_states: vec![],
             collapsed_panels: vec![],
         }
     }
@@ -501,6 +503,7 @@ mod tests {
             talents: vec![],
             spells: vec![],
             spell_disciplines: vec![],
+            states: vec![],
             skills: vec![],
             kin_options: vec!["Menschen".to_string()],
             profession_options: vec![],
@@ -599,6 +602,8 @@ mod tests {
         assert_eq!(state.pride, "");
         assert_eq!(state.dark_secret, "");
         assert_eq!(state.reputation, 0);
+        assert_eq!(state.critical_injury, "");
+        assert!(state.active_states.is_empty());
         assert!(state.collapsed_panels.is_empty());
     }
 
@@ -614,6 +619,7 @@ mod tests {
 
         assert_eq!(ruleset.seed_version, 0);
         assert!(ruleset.attributes.is_empty());
+        assert!(ruleset.states.is_empty());
     }
 
     #[test]

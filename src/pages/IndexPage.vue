@@ -59,6 +59,7 @@ import AttributesComponent from "@/components/AttributesComponent.vue";
 import BackgroundComponent from "@/components/BackgroundComponent.vue";
 import CharacterHeaderComponent from "@/components/CharacterHeaderComponent.vue";
 import ConsumablesComponent from "@/components/ConsumablesComponent.vue";
+import CriticalInjuryComponent from "@/components/CriticalInjuryComponent.vue";
 import ItemsComponent from "@/components/ItemsComponent.vue";
 import LoadSummary from "@/components/LoadSummary.vue";
 import MountComponent from "@/components/MountComponent.vue";
@@ -67,6 +68,7 @@ import PictureComponent from "@/components/PictureComponent.vue";
 import RollButton from "@/components/RollButton.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
 import SpellsComponent from "@/components/SpellsComponent.vue";
+import StatesComponent from "@/components/StatesComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";
 import WeaponsComponent from "@/components/WeaponsComponent.vue";
 import { useSettingsStore } from "@/stores/settings";
@@ -83,6 +85,8 @@ const panelComponents: Record<string, Component> = {
   attributes: AttributesComponent,
   picture: PictureComponent,
   appearance: AppearanceComponent,
+  states: StatesComponent,
+  criticalInjury: CriticalInjuryComponent,
   skills: SkillsComponent,
   talents: TalentsComponent,
   load: LoadSummary,

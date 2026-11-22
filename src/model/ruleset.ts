@@ -11,6 +11,7 @@ import {
   type SpellDiscipline
 } from "./spells";
 import { SKILLS, type SkillAttribute } from "./skill";
+import { STATES, type StateDefinition } from "./states";
 import { ATTRIBUTES, KIN_OPTIONS, PROFESSION_OPTIONS } from "./index";
 
 /** Fertigkeitsvorlage: nur Name und Attribut, der Wert gehört zum Charakter. */
@@ -20,7 +21,7 @@ export interface SkillTemplate {
 }
 
 /** Wird erhöht, sobald sich die Kataloge ändern → neue Revision beim Start. */
-export const SEED_RULESET_VERSION = 6;
+export const SEED_RULESET_VERSION = 7;
 
 /** Alle Stammdaten (Regelwerk) an einer Stelle: reine Daten, keine Regeln. */
 export interface Ruleset {
@@ -34,6 +35,7 @@ export interface Ruleset {
   talents: Talent[];
   spells: Spell[];
   spellDisciplines: SpellDiscipline[];
+  states: StateDefinition[];
   skills: SkillTemplate[];
   kinOptions: string[];
   professionOptions: string[];
@@ -51,6 +53,7 @@ export const seedRuleset = (): Ruleset => ({
   talents: TALENTS.map(talent => ({ ...talent })),
   spells: SPELLS.map(spell => ({ ...spell })),
   spellDisciplines: [...SPELL_DISCIPLINES],
+  states: STATES.map(state => ({ ...state })),
   skills: SKILLS.map(({ name, attribute }) => ({ name, attribute })),
   kinOptions: [...KIN_OPTIONS],
   professionOptions: [...PROFESSION_OPTIONS]

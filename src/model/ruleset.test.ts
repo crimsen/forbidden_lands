@@ -10,6 +10,7 @@ describe("seedRuleset", () => {
     expect(ruleset.animals.length).toBeGreaterThan(0);
     expect(ruleset.talents.length).toBeGreaterThan(0);
     expect(ruleset.spells.length).toBeGreaterThan(0);
+    expect(ruleset.states.length).toBeGreaterThan(0);
     expect(ruleset.skills.length).toBeGreaterThan(0);
     expect(ruleset.attributes).toContain("Stärke");
     expect(ruleset.consumables).toContain("Nahrung");

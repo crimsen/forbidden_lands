@@ -29,6 +29,10 @@ export interface CharacterState {
   spellbook: string[];
   notes: string;
   money: Money;
+  /** Freitext: aktuelle kritische Verletzung. */
+  criticalInjury: string;
+  /** IDs der aktiven Zustände (Hungrig, Durstig, …). */
+  activeStates: string[];
   /** Panel-IDs, die auf dem Bogen eingeklappt sind. */
   collapsedPanels: string[];
 }

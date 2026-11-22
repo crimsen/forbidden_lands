@@ -10,6 +10,8 @@ export const PANELS: PanelDefinition[] = [
   { id: "attributes", title: "Attribute", defaultSpan: 4 },
   { id: "picture", title: "Bild", defaultSpan: 3 },
   { id: "appearance", title: "Beschreibung", defaultSpan: 5 },
+  { id: "states", title: "Zustände", defaultSpan: 6 },
+  { id: "criticalInjury", title: "Kritische Verletzung", defaultSpan: 6 },
   { id: "skills", title: "Fertigkeiten", defaultSpan: 6 },
   { id: "talents", title: "Talente", defaultSpan: 6 },
   { id: "load", title: "Traglast", defaultSpan: 6 },

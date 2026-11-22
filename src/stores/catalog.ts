@@ -4,6 +4,7 @@ import { seedRuleset, type Ruleset } from "@/model/ruleset";
 import { findTalent, kinTalentFor, learnableTalents } from "@/model/talents";
 import { findAnimal } from "@/model/animals";
 import { availableSpells, findSpell } from "@/model/spells";
+import { STATES } from "@/model/states";
 import { initialWeapons } from "@/model/weapons";
 
 /**
@@ -22,6 +23,10 @@ export const useCatalogStore = defineStore("catalog", () => {
   const talents = computed(() => ruleset.value.talents);
   const spells = computed(() => ruleset.value.spells);
   const spellDisciplines = computed(() => ruleset.value.spellDisciplines);
+  // Zustände müssen immer vorhanden sein: notfalls aus dem statischen Seed.
+  const states = computed(() =>
+    ruleset.value.states.length ? ruleset.value.states : STATES
+  );
   const skills = computed(() => ruleset.value.skills);
   const kinOptions = computed(() => ruleset.value.kinOptions);
   const professionOptions = computed(() => ruleset.value.professionOptions);
@@ -53,6 +58,7 @@ export const useCatalogStore = defineStore("catalog", () => {
     talents,
     spells,
     spellDisciplines,
+    states,
     skills,
     kinOptions,
     professionOptions,
