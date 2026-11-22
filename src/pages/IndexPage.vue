@@ -4,14 +4,16 @@
       <div class="col">
         <CharacterHeaderComponent :editing="isEditing" />
       </div>
-      <RollButton />
-      <q-btn
-        flat
-        color="primary"
-        :icon="isEditing ? 'mdi-check' : 'mdi-pencil'"
-        :label="isEditing ? 'Fertig' : 'Bearbeiten'"
-        @click="isEditing = !isEditing"
-      />
+      <div class="column items-center q-gutter-y-xs">
+        <q-btn
+          flat
+          color="primary"
+          :icon="isEditing ? 'mdi-check' : 'mdi-pencil'"
+          :label="isEditing ? 'Fertig' : 'Bearbeiten'"
+          @click="isEditing = !isEditing"
+        />
+        <RollButton />
+      </div>
     </header>
 
     <div class="sheet-grid">
