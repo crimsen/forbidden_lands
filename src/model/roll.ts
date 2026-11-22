@@ -6,6 +6,13 @@ export type ArtifactDie = 8 | 10 | 12;
 
 export const ARTIFACT_DICE: ArtifactDie[] = [8, 10, 12];
 
+/** Kategorien der Artefaktwürfel (Spielerhandbuch S. 50). */
+export const ARTIFACT_CATEGORY: Record<ArtifactDie, string> = {
+  8: "Machtvoll",
+  10: "Episch",
+  12: "Legendär"
+};
+
 /** Ein Artefaktwürfel-Typ mit Anzahl; nutzt sich nie ab. */
 export interface RollArtifact {
   sides: ArtifactDie;
@@ -59,14 +66,17 @@ export const rollNotation = (roll: RollDice): string => {
 export const dieSuccesses = (value: number): number =>
   value >= 6 ? 1 + Math.floor((value - 6) / 2) : 0;
 
+/** Erfolge einer Gruppe. */
+export const groupSuccesses = (group: DiceGroup): number =>
+  group.dice.reduce((total, die) => total + dieSuccesses(die.value), 0);
+
 /** Erfolge über alle Gruppen — Basis-, Fertigkeits-, Waffen- und Artefaktwürfel. */
 export const countSuccesses = (groups: DiceGroup[]): number =>
-  groups.reduce(
-    (sum, group) =>
-      sum +
-      group.dice.reduce((total, die) => total + dieSuccesses(die.value), 0),
-    0
-  );
+  groups.reduce((sum, group) => sum + groupSuccesses(group), 0);
+
+/** Artefaktwürfel erkennt man am Marker aus der Notation (W8, W10, W12). */
+export const isArtifactGroup = (group: DiceGroup): boolean =>
+  ARTIFACT_DICE.some(sides => group.diceModel === `W${sides}`);
 
 /** Einsen in der Attributgruppe; lösen beim Strapazieren Schaden aus. */
 export const attributeFailures = (

@@ -5,6 +5,8 @@ import {
   attributeFailures,
   countSuccesses,
   dieSuccesses,
+  groupSuccesses,
+  isArtifactGroup,
   rollNotation
 } from "./roll";
 
@@ -12,6 +14,11 @@ const group = (description: string, ...values: number[]): DiceGroup => ({
   description,
   dice: values.map(value => ({ value })),
   total: values.reduce((sum, value) => sum + value, 0)
+});
+
+const artifactGroup = (sides: 8 | 10 | 12, ...values: number[]): DiceGroup => ({
+  ...group(`Artefakt W${sides}`, ...values),
+  diceModel: `W${sides}`
 });
 
 describe("rollNotation", () => {
@@ -106,9 +113,25 @@ describe("countSuccesses", () => {
   });
 
   it("adds artifact successes to the roll", () => {
-    const groups = [group("Stärke", 6), group("Artefakt W8", 8, 6)];
+    const groups = [group("Stärke", 6), artifactGroup(8, 8, 6)];
 
     expect(countSuccesses(groups)).toBe(4);
+  });
+});
+
+describe("groupSuccesses", () => {
+  it("sums the success table of a W12 group", () => {
+    expect(groupSuccesses(artifactGroup(12, 12, 10, 6))).toBe(4 + 3 + 1);
+  });
+});
+
+describe("isArtifactGroup", () => {
+  it("recognises the artifact markers", () => {
+    expect(isArtifactGroup(artifactGroup(8, 6))).toBe(true);
+    expect(isArtifactGroup(artifactGroup(10, 6))).toBe(true);
+    expect(isArtifactGroup(artifactGroup(12, 6))).toBe(true);
+    expect(isArtifactGroup(group("Waffe", 6))).toBe(false);
+    expect(isArtifactGroup(group("Stärke", 6))).toBe(false);
   });
 });
 

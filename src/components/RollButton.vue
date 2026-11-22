@@ -96,6 +96,38 @@
           />
         </div>
 
+        <div
+          v-for="sides in ARTIFACT_DICE"
+          :key="sides"
+          class="row items-center no-wrap"
+        >
+          <div class="col">
+            Artefakt W{{ sides }}
+            <span class="text-caption text-grey-6">
+              · {{ ARTIFACT_CATEGORY[sides] }}
+            </span>
+          </div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-minus"
+            :disable="loading || artifactDice[sides] <= 0"
+            @click="artifactDice[sides]--"
+          />
+          <div class="text-body2 dice-count">{{ artifactDice[sides] }}</div>
+          <q-btn
+            flat
+            dense
+            round
+            size="sm"
+            icon="mdi-plus"
+            :disable="loading"
+            @click="artifactDice[sides]++"
+          />
+        </div>
+
         <div class="text-caption text-grey-6">{{ notation }}</div>
         <div v-if="!bridge.connected" class="text-caption text-negative">
           Owlbear-Extension nicht verbunden.
@@ -116,6 +148,9 @@
         >
           <span class="text-grey-6">{{ group.description ?? "Würfel" }}:</span>
           {{ group.dice.map(die => die.value).join(", ") }}
+          <span v-if="isArtifactGroup(group)" class="text-grey-6">
+            → {{ groupSuccesses(group) }} Erfolge
+          </span>
         </div>
         <div
           v-if="pushCount > 0 && failures > 0"
@@ -166,10 +201,15 @@
 import { computed, ref } from "vue";
 import type { DiceResult, RollMessage } from "@/model/bridge";
 import {
+  ARTIFACT_CATEGORY,
+  ARTIFACT_DICE,
   applyAttributeDamage,
   attributeFailures,
   countSuccesses,
-  rollNotation
+  groupSuccesses,
+  isArtifactGroup,
+  rollNotation,
+  type ArtifactDie
 } from "@/model/roll";
 import { useBridgeStore } from "@/stores/bridge";
 import { useCharacterStore } from "@/stores/character";
@@ -189,6 +229,7 @@ const open = ref(false);
 const attributeDice = ref(0);
 const skillDice = ref(0);
 const weaponDice = ref(0);
+const artifactDice = ref<Record<ArtifactDie, number>>({ 8: 0, 10: 0, 12: 0 });
 const loading = ref(false);
 const result = ref<DiceResult | null>(null);
 const notice = ref("");
@@ -226,17 +267,26 @@ const notation = computed(() =>
     attribute: props.attribute,
     skillDice: skillDice.value,
     skill: props.skill,
-    weaponDice: weaponDice.value
+    weaponDice: weaponDice.value,
+    artifacts: ARTIFACT_DICE.map(sides => ({
+      sides,
+      dice: artifactDice.value[sides]
+    }))
   })
+);
+
+const totalDice = computed(
+  () =>
+    attributeDice.value +
+    skillDice.value +
+    weaponDice.value +
+    ARTIFACT_DICE.reduce((sum, sides) => sum + artifactDice.value[sides], 0)
 );
 
 // Nach einem Ergebnis geht es nur über Strapazieren weiter.
 const canRoll = computed(
   () =>
-    bridge.connected &&
-    !loading.value &&
-    !result.value &&
-    attributeDice.value + skillDice.value + weaponDice.value > 0
+    bridge.connected && !loading.value && !result.value && totalDice.value > 0
 );
 
 const show = () => {
@@ -246,6 +296,7 @@ const show = () => {
   );
   skillDice.value = Math.max(0, props.skillValue ?? 0);
   weaponDice.value = 0;
+  artifactDice.value = { 8: 0, 10: 0, 12: 0 };
   result.value = null;
   notice.value = "";
   pushCount.value = 0;

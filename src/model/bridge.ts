@@ -13,6 +13,10 @@ export interface BridgeStatus {
 /** Eine Würfelgruppe der Dice+-Antwort (Auszug). */
 export interface DiceGroup {
   description?: string;
+  /** Marker aus der Notation, z. B. "A", "F", "W", "W8" (Modellwahl). */
+  diceModel?: string;
+  /** Würfelart der Gruppe, z. B. "d6", "d8". */
+  diceType?: string;
   dice: { value: number; kept?: boolean }[];
   total: number;
 }
