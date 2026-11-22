@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div class="row items-center">
+    <div class="row items-center q-gutter-sm">
       <div class="col">
         <q-input
           v-if="editing"

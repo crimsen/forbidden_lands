@@ -1,24 +1,26 @@
 <template>
-  <div class="row items-center no-wrap">
-    <div class="text-caption text-grey-6 q-mr-sm">WP</div>
+  <div class="sheet-stat">
+    <span class="sheet-stat__label">WP</span>
     <q-btn
       dense
       flat
       round
       size="sm"
       icon="mdi-minus"
+      aria-label="Willenskraftpunkt ausgeben"
       :disable="store.willpower <= 0"
       @click="store.spendWillpower()"
     >
       <q-tooltip>Willenskraftpunkt ausgeben</q-tooltip>
     </q-btn>
-    <div class="text-h6 text-weight-medium q-px-sm">{{ store.willpower }}</div>
+    <span class="sheet-stat__value">{{ store.willpower }}</span>
     <q-btn
       dense
       flat
       round
       size="sm"
       icon="mdi-plus"
+      aria-label="Willenskraftpunkt erhalten"
       @click="store.gainWillpower()"
     >
       <q-tooltip>Willenskraftpunkt erhalten</q-tooltip>

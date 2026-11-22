@@ -1,24 +1,26 @@
 <template>
-  <div class="row items-center no-wrap">
-    <div class="text-caption text-grey-6 q-mr-sm">EP</div>
+  <div class="sheet-stat">
+    <span class="sheet-stat__label">EP</span>
     <q-btn
       dense
       flat
       round
       size="sm"
       icon="mdi-minus"
+      aria-label="Erfahrungspunkt ausgeben"
       :disable="store.xp <= 0"
       @click="store.spendExperience()"
     >
       <q-tooltip>Erfahrungspunkt ausgeben</q-tooltip>
     </q-btn>
-    <div class="text-h6 text-weight-medium q-px-sm">{{ store.xp }}</div>
+    <span class="sheet-stat__value">{{ store.xp }}</span>
     <q-btn
       dense
       flat
       round
       size="sm"
       icon="mdi-plus"
+      aria-label="Erfahrungspunkt erhalten"
       @click="store.gainExperience()"
     >
       <q-tooltip>Erfahrungspunkt erhalten</q-tooltip>
