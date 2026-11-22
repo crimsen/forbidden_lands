@@ -117,8 +117,20 @@
           <span class="text-grey-6">{{ group.description ?? "Würfel" }}:</span>
           {{ group.dice.map(die => die.value).join(", ") }}
         </div>
+        <div
+          v-if="pushCount > 0 && failures > 0"
+          class="text-caption text-grey-6"
+        >
+          Attributschaden bereits verrechnet: {{ failures }} Schaden · +{{
+            failures
+          }}
+          WP
+        </div>
         <div v-if="canPush" class="q-mt-sm">
-          <div v-if="failures > 0" class="text-caption text-grey-6">
+          <div
+            v-if="pushCount === 0 && failures > 0"
+            class="text-caption text-grey-6"
+          >
             {{ failures }} Attributschaden · +{{ failures }} WP ·
             {{ failures }} Attributwürfel weniger
           </div>
@@ -240,10 +252,8 @@ const show = () => {
   open.value = true;
 };
 
-/** Strapazieren: Attribut-1en werden Schaden, WP und weniger Attributwürfel. */
-const push = () => {
-  if (!canPush.value) return;
-  if (pushCount.value > 0) character.spendWillpower(1);
+/** Attribut-1en verrechnen: Schaden, WP und weniger Attributwürfel. */
+const applyFailures = () => {
   const damage = failures.value;
   if (damage > 0) {
     const attribute = character.attributes[props.attribute];
@@ -251,6 +261,14 @@ const push = () => {
     character.gainWillpower(damage);
   }
   attributeDice.value = Math.max(0, attributeDice.value - damage);
+  return damage;
+};
+
+const push = () => {
+  if (!canPush.value) return;
+  if (pushCount.value > 0) character.spendWillpower(1);
+  // Ein strapazierter Wurf hat seine 1en schon beim Eintreffen verrechnet.
+  if (pushCount.value === 0) applyFailures();
   pushCount.value++;
   result.value = null;
   notice.value = "";
@@ -270,9 +288,17 @@ const submit = async () => {
     notice.value = bridge.error || "Der Wurf ist fehlgeschlagen.";
     return;
   }
-  result.value = message.result?.result ?? null;
-  console.log("[roll] Ergebnis", result.value);
-  if (!result.value) notice.value = "Die Antwort enthielt kein Ergebnis.";
+  const rolled = message.result?.result ?? null;
+  result.value = rolled;
+  console.log("[roll] Ergebnis", rolled);
+  if (!rolled) {
+    notice.value = "Die Antwort enthielt kein Ergebnis.";
+    return;
+  }
+  // Ein strapazierter Wurf zählt seine Attribut-1en sofort.
+  if (pushCount.value > 0) {
+    console.log("[roll] Schaden verrechnet", applyFailures());
+  }
 };
 </script>
 
