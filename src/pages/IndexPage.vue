@@ -9,7 +9,7 @@
           flat
           color="primary"
           :icon="isEditing ? 'mdi-check' : 'mdi-pencil'"
-          :label="isEditing ? 'Fertig' : 'Bearbeiten'"
+          :aria-label="isEditing ? 'Fertig' : 'Bearbeiten'"
           @click="isEditing = !isEditing"
         />
         <RollButton />
