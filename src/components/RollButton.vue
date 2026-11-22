@@ -151,6 +151,17 @@
           />
         </div>
 
+        <q-select
+          v-model="bridge.target"
+          :options="ROLL_TARGETS"
+          label="Wurf sichtbar für"
+          dense
+          outlined
+          emit-value
+          map-options
+          options-dense
+        />
+
         <div class="text-caption text-grey-6">{{ notation }}</div>
         <div v-if="!bridge.connected" class="text-caption text-negative">
           Owlbear-Extension nicht verbunden.
@@ -225,7 +236,11 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { DiceResult, RollMessage } from "@/model/bridge";
+import {
+  ROLL_TARGETS,
+  type DiceResult,
+  type RollMessage
+} from "@/model/bridge";
 import {
   ARTIFACT_CATEGORY,
   ARTIFACT_DICE,
@@ -380,7 +395,8 @@ const submit = async () => {
   notice.value = "";
   const message: RollMessage | null = await bridge.roll(
     notation.value,
-    rollLabel.value
+    rollLabel.value,
+    bridge.target
   );
   loading.value = false;
   console.log("[roll] Antwort", JSON.stringify(message, null, 2));
