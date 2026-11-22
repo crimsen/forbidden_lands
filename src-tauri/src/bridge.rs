@@ -4,7 +4,7 @@
 //! Protokoll (JSON, beide Richtungen):
 //!   ext → app  {"v":1,"type":"hello","token":"…"}
 //!   app → ext  {"v":1,"type":"ready","appVersion":"…"}
-//!   app → ext  {"v":1,"type":"roll","id":"…","notation":"3d6","label":"…"}
+//!   app → ext  {"v":1,"type":"roll","id":"…","notation":"3d6","label":"…","target":"everyone"}
 //!   ext → app  {"v":1,"type":"roll-result","id":"…", …}
 //!   ext → app  {"v":1,"type":"roll-error","id":"…","message":"…"}
 
@@ -192,10 +192,18 @@ pub fn bridge_roll(
     state: State<'_, Bridge>,
     notation: String,
     label: String,
+    target: String,
 ) -> Result<String, String> {
     let id = uuid::Uuid::new_v4().to_string();
-    log::info!("Bridge: Wurf {id} gesendet ({label}): {notation}");
-    let message = json!({"v": 1, "type": "roll", "id": id, "notation": notation, "label": label});
+    log::info!("Bridge: Wurf {id} gesendet ({label}, {target}): {notation}");
+    let message = json!({
+        "v": 1,
+        "type": "roll",
+        "id": id,
+        "notation": notation,
+        "label": label,
+        "target": target
+    });
     state.send(message.to_string())?;
     Ok(id)
 }

@@ -3,24 +3,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BridgeMessage, BridgeRepository } from "@/model/bridge";
 import { useBridgeStore } from "./bridge";
 
+interface SentRoll {
+  notation: string;
+  target: string;
+}
+
 interface FakeBridge {
   repository: BridgeRepository;
   emit: (message: BridgeMessage) => void;
   status: (connected: boolean) => void;
+  sent: SentRoll[];
 }
 
 const fakeBridge = (): FakeBridge => {
   let onMessage: ((message: BridgeMessage) => void) | undefined;
   let onStatus: ((connected: boolean) => void) | undefined;
+  const sent: SentRoll[] = [];
   return {
     repository: {
       status: async () => true,
-      roll: async () => "roll-1",
+      roll: async (notation, _label, target) => {
+        sent.push({ notation, target });
+        return "roll-1";
+      },
       listen: async (message, status) => {
         onMessage = message;
         onStatus = status;
       }
     },
+    sent,
     emit: message => onMessage?.(message),
     status: connected => onStatus?.(connected)
   };
@@ -55,6 +66,17 @@ describe("bridge store", () => {
 
     await expect(result).resolves.toMatchObject({ type: "roll-result" });
     expect(store.error).toBe("");
+  });
+
+  it("forwards the chosen roll target", async () => {
+    const { bridge, store } = await setup();
+
+    const result = store.roll("1d6", "Test", "gm_only");
+    await vi.advanceTimersByTimeAsync(0);
+    bridge.emit({ type: "roll-result", id: "roll-1" });
+
+    await expect(result).resolves.toMatchObject({ type: "roll-result" });
+    expect(bridge.sent).toEqual([{ notation: "1d6", target: "gm_only" }]);
   });
 
   it("turns a roll-error into a message", async () => {

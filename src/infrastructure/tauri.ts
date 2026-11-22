@@ -55,7 +55,8 @@ export const createTauriSettingsRepository = (): SettingsRepository => ({
 
 export const createTauriBridgeRepository = (): BridgeRepository => ({
   status: () => invoke<boolean>("bridge_status"),
-  roll: (notation, label) => invoke<string>("bridge_roll", { notation, label }),
+  roll: (notation, label, target) =>
+    invoke<string>("bridge_roll", { notation, label, target }),
   listen: async (onMessage, onStatus) => {
     await listen<BridgeMessage>("bridge:message", event =>
       onMessage(event.payload)

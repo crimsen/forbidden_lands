@@ -28,10 +28,21 @@ export interface DiceResult {
   groups: DiceGroup[];
 }
 
+/** Wer den Wurf sehen darf (Dice+-Rolltarget). */
+export type RollTarget = "everyone" | "self" | "dm" | "gm_only";
+
+/** Auswahl im Wurf-Dialog. */
+export const ROLL_TARGETS: { value: RollTarget; label: string }[] = [
+  { value: "everyone", label: "Alle" },
+  { value: "self", label: "Nur ich" },
+  { value: "dm", label: "GM und ich" },
+  { value: "gm_only", label: "Nur GM" }
+];
+
 /** Antwort der Extension: das komplette Dice+-Paket, Ergebnis unter `result`. */
 export interface DiceResponse {
   playerName?: string;
-  rollTarget?: string;
+  rollTarget?: RollTarget;
   result?: DiceResult;
 }
 
@@ -42,7 +53,7 @@ export interface RollMessage extends BridgeMessage {
 /** Zugriff auf die Bridge; die Infrastruktur liefert die Implementierung. */
 export interface BridgeRepository {
   status(): Promise<boolean>;
-  roll(notation: string, label: string): Promise<string>;
+  roll(notation: string, label: string, target: RollTarget): Promise<string>;
   listen(
     onMessage: (message: BridgeMessage) => void,
     onStatus: (connected: boolean) => void

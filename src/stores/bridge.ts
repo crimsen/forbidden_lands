@@ -1,6 +1,10 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import type { BridgeMessage, BridgeRepository } from "@/model/bridge";
+import type {
+  BridgeMessage,
+  BridgeRepository,
+  RollTarget
+} from "@/model/bridge";
 
 /** Repositories kommen aus dem Boot — der Store kennt keine Infrastruktur. */
 export interface BridgeDependencies {
@@ -14,6 +18,8 @@ export const useBridgeStore = defineStore("bridge", () => {
   const connected = ref(false);
   const last = ref<BridgeMessage | null>(null);
   const error = ref("");
+  /** Zuletzt gewähltes Wurfziel; gilt für alle Dialoge dieser Sitzung. */
+  const target = ref<RollTarget>("everyone");
 
   let deps: BridgeDependencies | null = null;
   const pending = new Map<string, (message: BridgeMessage) => void>();
@@ -49,7 +55,8 @@ export const useBridgeStore = defineStore("bridge", () => {
    */
   const roll = async (
     notation: string,
-    label: string
+    label: string,
+    rollTarget: RollTarget = "everyone"
   ): Promise<BridgeMessage | null> => {
     if (!deps) {
       error.value = "Bridge nicht initialisiert.";
@@ -60,8 +67,8 @@ export const useBridgeStore = defineStore("bridge", () => {
       return null;
     }
     try {
-      const id = await deps.bridge.roll(notation, label);
-      console.log("[bridge] Wurf gesendet", id, notation, label);
+      const id = await deps.bridge.roll(notation, label, rollTarget);
+      console.log("[bridge] Wurf gesendet", id, notation, label, rollTarget);
       error.value = "";
       return await new Promise<BridgeMessage | null>(resolve => {
         const timer = setTimeout(() => {
@@ -92,5 +99,5 @@ export const useBridgeStore = defineStore("bridge", () => {
     }
   };
 
-  return { connected, last, error, init, roll };
+  return { connected, last, error, target, init, roll };
 });
