@@ -103,6 +103,11 @@ body {
   margin-bottom: 0.6rem;
 }
 
+// Mehrzeilige Freitexte in der Anzeige: Umbrüche & Leerzeichen erhalten
+.text-multiline {
+  white-space: pre-wrap;
+}
+
 // --- Tabellen & Formulare -------------------------------------------------
 
 .q-table {

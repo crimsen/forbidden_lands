@@ -11,7 +11,7 @@
         outlined
         dense
       />
-      <div v-else class="text-body2">
+      <div v-else class="text-body2 text-multiline">
         {{ store.appearance[field.key] || "–" }}
       </div>
     </div>
