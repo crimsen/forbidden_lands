@@ -47,6 +47,35 @@ describe("rollNotation", () => {
   it("has no notation without dice", () => {
     expect(rollNotation({ attributeDice: 0, attribute: "Stärke" })).toBe("");
   });
+
+  it("appends artifact dice in ascending order", () => {
+    expect(
+      rollNotation({
+        attributeDice: 0,
+        attribute: "Stärke",
+        artifacts: [
+          { sides: 12, dice: 2 },
+          { sides: 8, dice: 1 },
+          { sides: 10, dice: 0 }
+        ]
+      })
+    ).toBe("1d8{W8}#Artefakt W8 + 2d12{W12}#Artefakt W12");
+  });
+
+  it("keeps artifacts next to attribute, skill and weapon", () => {
+    expect(
+      rollNotation({
+        attributeDice: 3,
+        attribute: "Stärke",
+        skillDice: 2,
+        skill: "Nahkampf",
+        weaponDice: 1,
+        artifacts: [{ sides: 10, dice: 1 }]
+      })
+    ).toBe(
+      "3d6{A}#Stärke + 2d6{F}#Nahkampf + 1d6{W}#Waffe + 1d10{W10}#Artefakt W10"
+    );
+  });
 });
 
 describe("countSuccesses", () => {

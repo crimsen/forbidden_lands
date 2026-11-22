@@ -1,7 +1,18 @@
 import type { DiceGroup } from "./bridge";
 import type { Attribute } from "./index";
 
-/** Würfelgruppen einer Probe: Attribut-, Fertigkeits- und Waffenwürfel. */
+/** Artefaktwürfel: W8 machtvoll, W10 episch, W12 legendär. */
+export type ArtifactDie = 8 | 10 | 12;
+
+export const ARTIFACT_DICE: ArtifactDie[] = [8, 10, 12];
+
+/** Ein Artefaktwürfel-Typ mit Anzahl; nutzt sich nie ab. */
+export interface RollArtifact {
+  sides: ArtifactDie;
+  dice: number;
+}
+
+/** Würfelgruppen einer Probe: Attribut-, Fertigkeits-, Waffen- und Artefaktwürfel. */
 export interface RollDice {
   attributeDice: number;
   attribute: string;
@@ -9,10 +20,11 @@ export interface RollDice {
   skill?: string | undefined;
   weaponDice?: number | undefined;
   weapon?: string | undefined;
+  artifacts?: RollArtifact[] | undefined;
 }
 
-const group = (dice: number, marker: string, name: string) =>
-  `${dice}d6{${marker}}#${name}`;
+const group = (dice: number, marker: string, name: string, sides = 6) =>
+  `${dice}d${sides}{${marker}}#${name}`;
 
 /**
  * Dice+-Notation `x d6{A}#Name + y d6{F}#Name + z d6{W}#Name`, wobei der Marker
@@ -28,6 +40,14 @@ export const rollNotation = (roll: RollDice): string => {
     parts.push(group(roll.skillDice ?? 0, "F", roll.skill));
   if ((roll.weaponDice ?? 0) > 0)
     parts.push(group(roll.weaponDice ?? 0, "W", roll.weapon ?? "Waffe"));
+
+  for (const artifact of [...(roll.artifacts ?? [])].sort(
+    (a, b) => a.sides - b.sides
+  )) {
+    if (artifact.dice <= 0) continue;
+    const name = `W${artifact.sides}`;
+    parts.push(group(artifact.dice, name, `Artefakt ${name}`, artifact.sides));
+  }
 
   return parts.join(" + ");
 };
