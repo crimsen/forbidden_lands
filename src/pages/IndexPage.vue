@@ -4,6 +4,7 @@
       <div class="col">
         <CharacterHeaderComponent :editing="isEditing" />
       </div>
+      <RollButton />
       <q-btn
         flat
         color="primary"
@@ -61,6 +62,7 @@ import LoadSummary from "@/components/LoadSummary.vue";
 import MountComponent from "@/components/MountComponent.vue";
 import NotesComponent from "@/components/NotesComponent.vue";
 import PictureComponent from "@/components/PictureComponent.vue";
+import RollButton from "@/components/RollButton.vue";
 import SkillsComponent from "@/components/SkillsComponent.vue";
 import SpellsComponent from "@/components/SpellsComponent.vue";
 import TalentsComponent from "@/components/TalentsComponent.vue";

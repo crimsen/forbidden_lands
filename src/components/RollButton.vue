@@ -9,19 +9,40 @@
     @click="show"
   >
     <q-tooltip>
-      {{ bridge.connected ? "Würfeln" : "Owlbear-Extension nicht verbunden" }}
+      {{
+        bridge.connected
+          ? general
+            ? "Freier Wurf"
+            : "Würfeln"
+          : "Owlbear-Extension nicht verbunden"
+      }}
     </q-tooltip>
   </q-btn>
 
   <q-dialog v-model="open">
     <q-card style="min-width: 320px; max-width: 92vw">
-      <q-card-section class="text-subtitle1">{{ label }}</q-card-section>
+      <q-card-section class="text-subtitle1">{{ rollLabel }}</q-card-section>
+
+      <q-card-section v-if="general" class="q-pt-none">
+        <q-input v-model="title" label="Titel" dense outlined />
+      </q-card-section>
 
       <q-card-section class="q-pt-none q-gutter-y-xs">
         <div class="row items-center no-wrap">
           <div class="col">
             Attribut
-            <span class="text-caption text-grey-6">· {{ attribute }}</span>
+            <q-select
+              v-if="general"
+              v-model="generalAttribute"
+              :options="catalog.attributes"
+              dense
+              outlined
+              options-dense
+              class="q-mt-xs"
+            />
+            <span v-else class="text-caption text-grey-6">
+              · {{ attribute }}
+            </span>
           </div>
           <q-btn
             flat
@@ -44,10 +65,12 @@
           />
         </div>
 
-        <div v-if="skill" class="row items-center no-wrap">
+        <div v-if="skill || general" class="row items-center no-wrap">
           <div class="col">
             Fertigkeit
-            <span class="text-caption text-grey-6">· {{ skill }}</span>
+            <span v-if="skill" class="text-caption text-grey-6"
+              >· {{ skill }}</span
+            >
           </div>
           <q-btn
             flat
@@ -171,7 +194,10 @@
           </div>
           <q-btn outline color="primary" :label="pushLabel" @click="push" />
         </div>
-        <div v-else-if="successes === 0" class="text-caption text-grey-6">
+        <div
+          v-else-if="successes === 0 && !general"
+          class="text-caption text-grey-6"
+        >
           Kein weiterer Wurf ohne Strapazieren.
         </div>
       </q-card-section>
@@ -212,18 +238,29 @@ import {
   type ArtifactDie
 } from "@/model/roll";
 import { useBridgeStore } from "@/stores/bridge";
+import { useCatalogStore } from "@/stores/catalog";
 import { useCharacterStore } from "@/stores/character";
 
 const props = defineProps<{
-  attribute: string;
-  attributeValue: number;
-  attributeHealth: number;
+  /** Ohne Attribut gilt der freie Modus: alle Zähler frei, Titel eingebbar. */
+  attribute?: string;
+  attributeValue?: number;
+  attributeHealth?: number;
   skill?: string;
   skillValue?: number;
 }>();
 
 const bridge = useBridgeStore();
 const character = useCharacterStore();
+const catalog = useCatalogStore();
+
+const general = computed(() => !props.attribute);
+/** Attribut, auf das Strapazieren Schaden legt (im freien Modus wählbar). */
+const generalAttribute = ref("");
+const damageAttribute = computed(
+  () => props.attribute ?? (generalAttribute.value || "Attribut")
+);
+const title = ref("");
 
 const open = ref(false);
 const attributeDice = ref(0);
@@ -240,7 +277,9 @@ const successes = computed(() =>
 );
 
 const failures = computed(() =>
-  result.value ? attributeFailures(result.value.groups, props.attribute) : 0
+  result.value
+    ? attributeFailures(result.value.groups, damageAttribute.value)
+    : 0
 );
 
 // Erster Push frei; Zwerge dürfen mit 1 WP pro weiterem Versuch erneut.
@@ -257,16 +296,19 @@ const pushLabel = computed(() =>
   pushCount.value === 0 ? "Strapazieren" : "Erneut strapazieren (1 WP)"
 );
 
-const label = computed(() =>
-  props.skill ? `${props.skill} (${props.attribute})` : props.attribute
-);
+const rollLabel = computed(() => {
+  if (general.value) return title.value.trim() || "Freier Wurf";
+  return props.skill
+    ? `${props.skill} (${props.attribute})`
+    : damageAttribute.value;
+});
 
 const notation = computed(() =>
   rollNotation({
     attributeDice: attributeDice.value,
-    attribute: props.attribute,
+    attribute: damageAttribute.value,
     skillDice: skillDice.value,
-    skill: props.skill,
+    skill: props.skill ?? (general.value ? "Fertigkeit" : undefined),
     weaponDice: weaponDice.value,
     artifacts: ARTIFACT_DICE.map(sides => ({
       sides,
@@ -283,20 +325,27 @@ const totalDice = computed(
     ARTIFACT_DICE.reduce((sum, sides) => sum + artifactDice.value[sides], 0)
 );
 
-// Nach einem Ergebnis geht es nur über Strapazieren weiter.
+// Im Probe-Dialog geht es nach einem Ergebnis nur über Strapazieren weiter,
+// im freien Wurf darf beliebig oft gewürfelt werden.
 const canRoll = computed(
   () =>
-    bridge.connected && !loading.value && !result.value && totalDice.value > 0
+    bridge.connected &&
+    !loading.value &&
+    (general.value || !result.value) &&
+    totalDice.value > 0
 );
 
 const show = () => {
   attributeDice.value = Math.max(
     0,
-    props.attributeValue - props.attributeHealth
+    (props.attributeValue ?? 0) - (props.attributeHealth ?? 0)
   );
   skillDice.value = Math.max(0, props.skillValue ?? 0);
   weaponDice.value = 0;
   artifactDice.value = { 8: 0, 10: 0, 12: 0 };
+  title.value = "";
+  if (!generalAttribute.value)
+    generalAttribute.value = catalog.attributes[0] ?? "";
   result.value = null;
   notice.value = "";
   pushCount.value = 0;
@@ -307,7 +356,7 @@ const show = () => {
 const applyFailures = () => {
   const damage = failures.value;
   if (damage > 0) {
-    const attribute = character.attributes[props.attribute];
+    const attribute = character.attributes[damageAttribute.value];
     if (attribute) applyAttributeDamage(attribute, damage);
     character.gainWillpower(damage);
   }
@@ -331,7 +380,7 @@ const submit = async () => {
   notice.value = "";
   const message: RollMessage | null = await bridge.roll(
     notation.value,
-    label.value
+    rollLabel.value
   );
   loading.value = false;
   console.log("[roll] Antwort", JSON.stringify(message, null, 2));
