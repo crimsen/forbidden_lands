@@ -124,6 +124,9 @@
           </div>
           <q-btn outline color="primary" :label="pushLabel" @click="push" />
         </div>
+        <div v-else-if="successes === 0" class="text-caption text-grey-6">
+          Kein weiterer Wurf ohne Strapazieren.
+        </div>
       </q-card-section>
 
       <q-card-section
@@ -215,10 +218,12 @@ const notation = computed(() =>
   })
 );
 
+// Nach einem Ergebnis geht es nur über Strapazieren weiter.
 const canRoll = computed(
   () =>
     bridge.connected &&
     !loading.value &&
+    !result.value &&
     attributeDice.value + skillDice.value + weaponDice.value > 0
 );
 
