@@ -4,6 +4,7 @@ import {
   applyAttributeDamage,
   attributeFailures,
   countSuccesses,
+  dieSuccesses,
   rollNotation
 } from "./roll";
 
@@ -79,7 +80,7 @@ describe("rollNotation", () => {
 });
 
 describe("countSuccesses", () => {
-  it("counts sixes across all groups", () => {
+  it("counts successes across all groups", () => {
     const groups = [
       group("Stärke", 6, 1, 6),
       group("Nahkampf", 6),
@@ -91,6 +92,23 @@ describe("countSuccesses", () => {
 
   it("counts nothing without sixes", () => {
     expect(countSuccesses([group("Stärke", 1, 2, 5)])).toBe(0);
+  });
+
+  it("counts multiple successes from artifact dice", () => {
+    expect(dieSuccesses(6)).toBe(1);
+    expect(dieSuccesses(7)).toBe(1);
+    expect(dieSuccesses(8)).toBe(2);
+    expect(dieSuccesses(9)).toBe(2);
+    expect(dieSuccesses(10)).toBe(3);
+    expect(dieSuccesses(11)).toBe(3);
+    expect(dieSuccesses(12)).toBe(4);
+    expect(dieSuccesses(5)).toBe(0);
+  });
+
+  it("adds artifact successes to the roll", () => {
+    const groups = [group("Stärke", 6), group("Artefakt W8", 8, 6)];
+
+    expect(countSuccesses(groups)).toBe(4);
   });
 });
 

@@ -52,10 +52,19 @@ export const rollNotation = (roll: RollDice): string => {
   return parts.join(" + ");
 };
 
-/** Erfolge sind Sechsen, gezählt über alle Gruppen (auch Waffenwürfel). */
+/**
+ * Erfolge eines Würfels: ab 6 einer, jeder weitere gerade Wert einen mehr.
+ * Damit stimmt die Artefakt-Tabelle (W8: 8 → 2, W10: 10 → 3, W12: 12 → 4).
+ */
+export const dieSuccesses = (value: number): number =>
+  value >= 6 ? 1 + Math.floor((value - 6) / 2) : 0;
+
+/** Erfolge über alle Gruppen — Basis-, Fertigkeits-, Waffen- und Artefaktwürfel. */
 export const countSuccesses = (groups: DiceGroup[]): number =>
   groups.reduce(
-    (sum, group) => sum + group.dice.filter(die => die.value === 6).length,
+    (sum, group) =>
+      sum +
+      group.dice.reduce((total, die) => total + dieSuccesses(die.value), 0),
     0
   );
 
