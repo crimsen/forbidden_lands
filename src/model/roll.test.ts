@@ -7,7 +7,8 @@ import {
   dieSuccesses,
   groupSuccesses,
   isArtifactGroup,
-  rollNotation
+  rollNotation,
+  tableRollValue
 } from "./roll";
 
 const group = (description: string, ...values: number[]): DiceGroup => ({
@@ -83,6 +84,14 @@ describe("rollNotation", () => {
     ).toBe(
       "3d6{A}#Stärke + 2d6{F}#Nahkampf + 1d6{W}#Waffe + 1d10{W10}#Artefakt W10"
     );
+  });
+});
+
+describe("tableRollValue", () => {
+  it("reads tens then ones", () => {
+    expect(tableRollValue([4, 2])).toBe(42);
+    expect(tableRollValue([1, 1])).toBe(11);
+    expect(tableRollValue([6, 6])).toBe(66);
   });
 });
 

@@ -19,6 +19,16 @@ export interface RollArtifact {
   dice: number;
 }
 
+/** Ereigniswurf: Dice+ „T66" würfelt zwei W6 als Zehner und Einer (11–66). */
+export const EVENT_ROLL = {
+  notation: "T66 #Ereigniswurf",
+  label: "Ereigniswurf"
+};
+
+/** Stellenwert eines Tabellenwurfs: erste Zahl Zehner, zweite Einer. */
+export const tableRollValue = (digits: number[]): number =>
+  digits.reduce((total, digit) => total * 10 + digit, 0);
+
 /** Würfelgruppen einer Probe: Attribut-, Fertigkeits-, Waffen- und Artefaktwürfel. */
 export interface RollDice {
   attributeDice: number;

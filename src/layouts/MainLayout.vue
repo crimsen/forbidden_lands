@@ -11,6 +11,7 @@
           @click="drawer = !drawer"
         />
         <q-toolbar-title>Verbotene Lande</q-toolbar-title>
+        <EventRollButton />
         <q-chip
           dense
           square
@@ -157,6 +158,7 @@ import {
 } from "@/model/backup";
 import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import NewCharacterWizard from "@/components/NewCharacterWizard.vue";
+import EventRollButton from "@/components/EventRollButton.vue";
 import { useBridgeStore } from "@/stores/bridge";
 import { useCharactersStore } from "@/stores/characters";
 
