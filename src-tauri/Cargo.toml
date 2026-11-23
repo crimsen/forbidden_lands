@@ -37,6 +37,7 @@ uuid = { version = "1", features = ["v4"] }
 tokio-tungstenite = "0.30.0"
 futures-util = "0.3.34"
 tokio = { version = "1", features = ["macros", "net", "sync", "time"] }
+tauri-plugin-clipboard-manager = "2"
 
 [dev-dependencies]
 tauri = { version = "2.1.0", features = ["test"] }
