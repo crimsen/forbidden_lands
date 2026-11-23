@@ -46,6 +46,16 @@
               flat
               round
               size="sm"
+              icon="mdi-arrow-down"
+              @click="unequip(part)"
+            >
+              <q-tooltip>Ablegen (bleibt im Inventar)</q-tooltip>
+            </q-btn>
+            <q-btn
+              dense
+              flat
+              round
+              size="sm"
               icon="mdi-delete"
               color="negative"
               @click="store.clearArmor(part)"
@@ -139,6 +149,12 @@ const openEdit = (part: ArmorPart) => {
   dialogItem.value = { ...entry.data };
   dialogIsNew.value = false;
   dialogOpen.value = true;
+};
+
+/** Ablegen: bleibt im Inventar, nur nicht mehr ausgerüstet. */
+const unequip = (part: ArmorPart) => {
+  const entry = armorByPart.value[part];
+  if (entry) store.setEquipped(entry.id, false);
 };
 
 const save = (item: ArmorItem) => {
