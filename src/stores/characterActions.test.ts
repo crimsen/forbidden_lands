@@ -22,21 +22,22 @@ describe("applyCharacterAction", () => {
     expect(applyCharacterAction(store, "attribute.health", null)).toBe(false);
   });
 
-  it("setzt Attributschaden mit Klammerung", () => {
+  it("setzt Attributschaden und -wert mit Klammerung", () => {
     const store = setup();
     store.attributes["Stärke"] = { value: 3, health: 0 };
     expect(
-      applyCharacterAction(store, "attribute.health", {
+      applyCharacterAction(store, "attribute.setHealth", {
         attribute: "Stärke",
-        delta: 5
+        health: 5
       })
     ).toBe(true);
     expect(store.attributes["Stärke"]?.health).toBe(3);
-    applyCharacterAction(store, "attribute.health", {
+    applyCharacterAction(store, "attribute.setValue", {
       attribute: "Stärke",
-      delta: -10
+      value: 1
     });
-    expect(store.attributes["Stärke"]?.health).toBe(0);
+    expect(store.attributes["Stärke"]?.value).toBe(1);
+    expect(store.attributes["Stärke"]?.health).toBe(1);
   });
 
   it("setzt nur erlaubte Freitextfelder", () => {

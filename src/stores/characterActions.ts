@@ -50,13 +50,22 @@ export const applyCharacterAction = (
   if (!isRecord(args)) return false;
 
   switch (action) {
-    case "attribute.health": {
+    case "attribute.setHealth": {
       const attribute = store.attributes[str(args.attribute)];
       if (!attribute) return false;
       attribute.health = Math.min(
         attribute.value,
-        Math.max(0, attribute.health + num(args.delta))
+        Math.max(0, Math.trunc(num(args.health)))
       );
+      return true;
+    }
+
+    case "attribute.setValue": {
+      const attribute = store.attributes[str(args.attribute)];
+      if (!attribute) return false;
+      const value = Math.max(0, Math.trunc(num(args.value)));
+      attribute.value = value;
+      attribute.health = Math.min(attribute.health, value);
       return true;
     }
 
