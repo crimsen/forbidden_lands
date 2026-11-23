@@ -12,7 +12,7 @@ import {
   findTalent,
   talentArtifactDice
 } from "./talents";
-import { DISCIPLINE_TALENT, availableSpells } from "./spells";
+import { DISCIPLINE_TALENT, availableSpells, type Spell } from "./spells";
 
 /** Gruppen, in die die Extension die Wurf-Buttons einsortiert. */
 export type RollGroup =
@@ -70,7 +70,8 @@ export interface CharacterView {
     remainingLoad: number;
     magicRanks: Record<string, number>;
     kinTalent: string | null;
-    castableSpells: string[];
+    castableSpells: Spell[];
+    spellDisciplines: string[];
     /** Talente, die der Charakter laut Regelwerk lernen darf (Namen). */
     learnableTalents: string[];
     /** Waffen des Charakters für die Waffenauswahl im Wurf-Dialog. */
@@ -270,9 +271,8 @@ export const buildCharacterView = (
       remainingLoad: total - load,
       magicRanks: ranks,
       kinTalent: kinTalentFor(catalog.talents, state.kin)?.name ?? null,
-      castableSpells: availableSpells(catalog.spells, ranks).map(
-        spell => spell.name
-      ),
+      castableSpells: availableSpells(catalog.spells, ranks),
+      spellDisciplines: catalog.spellDisciplines,
       learnableTalents: learnableTalents(
         catalog.talents,
         state.profession,
