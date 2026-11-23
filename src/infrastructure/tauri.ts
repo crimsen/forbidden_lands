@@ -9,6 +9,12 @@ import type {
 import type { PictureRepository } from "@/model/character";
 import type { RulesetRepository, RulesetRevision } from "@/model/ruleset";
 import type { SettingsRepository } from "@/model/settings";
+import type {
+  SyncDecision,
+  SyncReport,
+  SyncRepository,
+  SyncStatus
+} from "@/model/sync";
 
 export interface Session {
   deviceId: string;
@@ -51,6 +57,14 @@ export const createTauriPictureRepository = (): PictureRepository => ({
 export const createTauriSettingsRepository = (): SettingsRepository => ({
   load: key => invoke<string | null>("load_setting", { key }),
   save: (key, value) => invoke<void>("save_setting", { key, value })
+});
+
+export const createTauriSyncRepository = (): SyncRepository => ({
+  configure: (url, secret) => invoke<void>("sync_configure", { url, secret }),
+  status: () => invoke<SyncStatus>("sync_status"),
+  now: () => invoke<SyncReport>("sync_now"),
+  resolve: (characterId, decision: SyncDecision) =>
+    invoke<SyncReport>("sync_resolve", { characterId, decision })
 });
 
 export const createTauriBridgeRepository = (): BridgeRepository => ({

@@ -8,10 +8,12 @@ import {
   createTauriPictureRepository,
   createTauriRulesetRepository,
   createTauriSettingsRepository,
+  createTauriSyncRepository,
   initialize
 } from "@/infrastructure/tauri";
 import { useSettingsStore } from "@/stores/settings";
 import { useBridgeStore } from "@/stores/bridge";
+import { useSyncStore } from "@/stores/sync";
 
 export default defineBoot(async () => {
   const session = await initialize();
@@ -55,4 +57,7 @@ export default defineBoot(async () => {
     characters.items.find(entry => entry.id === session.characterId) ??
     characters.items[0];
   if (target) await characters.open(target.id);
+
+  // Cloud-Sync: nur den Einrichtungsstatus laden, kein automatischer Abgleich.
+  useSyncStore().init({ sync: createTauriSyncRepository() });
 });
