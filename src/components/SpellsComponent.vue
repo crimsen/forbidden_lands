@@ -50,7 +50,10 @@
           </template>
           <q-card flat>
             <q-card-section class="q-py-xs text-body2">
-              {{ spell.effect }}
+              <div class="text-caption text-grey-6 q-mb-xs">
+                {{ meta(spell) }}
+              </div>
+              <div style="white-space: pre-line">{{ spell.effect }}</div>
             </q-card-section>
           </q-card>
         </q-expansion-item>
@@ -89,9 +92,16 @@ const toggleSpellbook = (name: string) => {
   else store.addToSpellbook(name);
 };
 
+/** Kopfzeile des Zaubers: Reichweite, Dauer und (falls vorhanden) Komponente. */
+const meta = (spell: Spell) => {
+  const parts = [`Reichweite: ${spell.reach}`, `Dauer: ${spell.duration}`];
+  if (spell.component) parts.push(`Komponente: ${spell.component}`);
+  return parts.join(" · ");
+};
+
 const tooltip = (spell: Spell) => {
   const rank = disciplineRank(spell.discipline, store.magicRanks);
-  const base = `${spell.effect} Rang ${spell.rank} – mindestens 1 WP ausgeben; die ausgegebenen WP sind die anfängliche Machtstufe.`;
+  const base = `Rang ${spell.rank} – mindestens 1 WP ausgeben; die ausgegebenen WP sind die anfängliche Machtstufe.`;
   const diff = rank - spell.rank;
   return diff > 0
     ? `${base} Sicheres Zaubern: Talentrang ${rank} → bis zu ${diff} Würfel weniger werfen.`

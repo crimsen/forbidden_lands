@@ -236,6 +236,13 @@ pub struct Spell {
     pub name: String,
     pub discipline: String,
     pub rank: i64,
+    /// Fehlt in alten Revisionen → dann greift der Seed erneut.
+    #[serde(default)]
+    pub reach: String,
+    #[serde(default)]
+    pub duration: String,
+    #[serde(default)]
+    pub component: String,
     pub effect: String,
 }
 

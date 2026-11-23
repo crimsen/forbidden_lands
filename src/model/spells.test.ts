@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { availableSpells, disciplineRank, SPELLS } from "./spells";
 
+describe("SPELLS data", () => {
+  it("every spell has range, duration and a description", () => {
+    for (const spell of SPELLS) {
+      expect(spell.reach, spell.name).not.toBe("");
+      expect(spell.duration, spell.name).not.toBe("");
+      expect(spell.effect.trim(), spell.name).not.toBe("");
+    }
+  });
+});
+
 describe("disciplineRank", () => {
   it("reads the rank of the matching magic talent", () => {
     expect(disciplineRank("Heilung", { "Weg der Heilung": 2 })).toBe(2);
