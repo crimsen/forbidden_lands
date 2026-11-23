@@ -7,6 +7,14 @@
 //!   app → ext  {"v":1,"type":"roll","id":"…","notation":"3d6","label":"…","target":"everyone"}
 //!   ext → app  {"v":1,"type":"roll-result","id":"…", …}
 //!   ext → app  {"v":1,"type":"roll-error","id":"…","message":"…"}
+//!   app → ext  {"v":1,"type":"ruleset","ruleset":{…}}
+//!   app → ext  {"v":1,"type":"character","view":{…}}
+//!   app → ext  {"v":1,"type":"character-clear"}
+//!   ext → app  {"v":1,"type":"character-action","action":"…","args":{…}}
+//!   ext → app  {"v":1,"type":"character-roll-result","kind":"…","id":"…","value":…}
+//!
+//! Der Client ist nicht vertrauenswürdig: eingehend wird nur diese Allowlist
+//! durchgereicht, und die Frontend-Seite mappt sie auf feste Store-Aktionen.
 
 use std::{sync::Mutex, time::Duration};
 
@@ -22,17 +30,32 @@ use tokio_tungstenite::{accept_async, tungstenite::Message};
 
 pub const BRIDGE_PORT: u16 = 47_823;
 
-// shortcut: fester Token, ein Kopplungscode in der Oberfläche ersetzt ihn,
-// sobald die Bridge über den Testlauf hinaus benutzt wird.
-const BRIDGE_TOKEN: &str = "forbidden-lands-bridge";
+/// Obergrenze einer eingehenden Nachricht (DoS-Schutz).
+const MAX_MESSAGE_BYTES: usize = 256 * 1024;
+
+/// Nachrichtentypen, die der Client senden darf. Alles andere wird verworfen.
+const ALLOWED_INBOUND: &[&str] =
+    &["roll-result", "roll-error", "character-action", "character-roll-result"];
 
 /// Ein Client gleichzeitig; eine zweite Verbindung übernimmt.
-#[derive(Default)]
 pub struct Bridge {
     sender: Mutex<Option<(u64, mpsc::UnboundedSender<String>)>>,
+    /// Kopplungscode; wird beim ersten Start erzeugt (siehe `commands`/`lib`).
+    token: String,
 }
 
 impl Bridge {
+    pub fn new(token: String) -> Self {
+        Self {
+            sender: Mutex::new(None),
+            token,
+        }
+    }
+
+    fn token(&self) -> &str {
+        &self.token
+    }
+
     fn set(&self, entry: Option<(u64, mpsc::UnboundedSender<String>)>) {
         *self.sender.lock().expect("Bridge-Mutex") = entry;
     }
@@ -118,9 +141,10 @@ async fn handle<R: tauri::Runtime>(
         .await
         .map_err(|_| "Handshake-Timeout")?
         .ok_or("Verbindung ohne Handshake geschlossen")??;
-    if hello_token(&hello.to_string()) != Some(BRIDGE_TOKEN.to_string()) {
+    let expected = app.state::<Bridge>().token().to_string();
+    if hello_token(&hello.to_string()).as_deref() != Some(expected.as_str()) {
         socket.close(None).await?;
-        return Err("Handshake ohne gültigen Token".into());
+        return Err("Handshake ohne gültigen Kopplungscode".into());
     }
 
     socket
@@ -153,8 +177,18 @@ async fn handle<R: tauri::Runtime>(
                     continue;
                 }
                 let text = message.into_text()?.to_string();
+                if text.len() > MAX_MESSAGE_BYTES {
+                    log::warn!("Bridge: Nachricht zu groß ({} Bytes)", text.len());
+                    continue;
+                }
                 match serde_json::from_str::<Value>(&text) {
                     Ok(value) => {
+                        let kind =
+                            value.get("type").and_then(Value::as_str).unwrap_or("");
+                        if !ALLOWED_INBOUND.contains(&kind) {
+                            log::warn!("Bridge: Nachrichtentyp abgelehnt: {kind}");
+                            continue;
+                        }
                         log::info!("Bridge: Nachricht von der Extension: {text}");
                         app.emit("bridge:message", value)?;
                     }
@@ -187,6 +221,22 @@ pub fn bridge_status(state: State<'_, Bridge>) -> bool {
     state.is_connected()
 }
 
+/// Kopplungscode für die Extension (Anzeige in den Einstellungen).
+#[tauri::command]
+pub fn bridge_token(state: State<'_, Bridge>) -> String {
+    state.token().to_string()
+}
+
+/// Schickt eine beliebige Nachricht an die Extension (Frontend ist vertrauenswürdig).
+#[tauri::command]
+pub fn bridge_send(state: State<'_, Bridge>, message: Value) -> Result<(), String> {
+    let mut envelope = message;
+    if let Value::Object(map) = &mut envelope {
+        map.insert("v".into(), json!(1));
+    }
+    state.send(envelope.to_string())
+}
+
 #[tauri::command]
 pub fn bridge_roll(
     state: State<'_, Bridge>,
@@ -217,11 +267,13 @@ mod tests {
     };
     use tokio_tungstenite::connect_async;
 
+    const TEST_TOKEN: &str = "test-kopplungscode";
+
     #[test]
     fn nimmt_nur_hello_mit_token() {
         assert_eq!(
-            hello_token(r#"{"type":"hello","token":"forbidden-lands-bridge"}"#),
-            Some("forbidden-lands-bridge".into())
+            hello_token(r#"{"type":"hello","token":"test-kopplungscode"}"#),
+            Some("test-kopplungscode".into())
         );
         assert_eq!(hello_token(r#"{"type":"roll","token":"x"}"#), None);
         assert_eq!(hello_token(r#"{"type":"hello"}"#), None);
@@ -231,7 +283,7 @@ mod tests {
     #[tokio::test]
     async fn handshake_meldet_und_reicht_nachrichten_durch() {
         let app = mock_builder()
-            .manage(Bridge::default())
+            .manage(Bridge::new(TEST_TOKEN.into()))
             .build(mock_context(noop_assets()))
             .expect("Mock-App");
         let (tx, mut emitted) = mpsc::unbounded_channel::<String>();
@@ -251,9 +303,9 @@ mod tests {
             .await
             .expect("verbinden");
         client
-            .send(Message::text(
-                r#"{"type":"hello","token":"forbidden-lands-bridge"}"#,
-            ))
+            .send(Message::text(format!(
+                r#"{{"type":"hello","token":"{TEST_TOKEN}"}}"#
+            )))
             .await
             .expect("hello");
 
@@ -271,6 +323,51 @@ mod tests {
             .expect("Event-Timeout")
             .expect("Event");
         assert!(received.contains("\"roll-result\""));
+
+        client.close(None).await.expect("schließen");
+    }
+
+    #[tokio::test]
+    async fn lehnt_unerlaubte_nachrichtentypen_ab() {
+        let app = mock_builder()
+            .manage(Bridge::new(TEST_TOKEN.into()))
+            .build(mock_context(noop_assets()))
+            .expect("Mock-App");
+        let (tx, mut emitted) = mpsc::unbounded_channel::<String>();
+        app.listen_any("bridge:message", move |event: tauri::Event| {
+            let _ = tx.send(event.payload().to_string());
+        });
+
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.expect("Port");
+        let addr = listener.local_addr().expect("Adresse");
+        let bridge_handle = app.handle().clone();
+        tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept");
+            let _ = handle(bridge_handle, stream).await;
+        });
+
+        let (mut client, _) = connect_async(format!("ws://{addr}"))
+            .await
+            .expect("verbinden");
+        client
+            .send(Message::text(format!(
+                r#"{{"type":"hello","token":"{TEST_TOKEN}"}}"#
+            )))
+            .await
+            .expect("hello");
+        let _ = client.next().await.expect("Antwort").expect("Frame");
+
+        // `evil` steht nicht auf der Allowlist und darf kein Event auslösen.
+        client
+            .send(Message::text(r#"{"type":"evil","command":"rm -rf"}"#))
+            .await
+            .expect("evil");
+        assert!(
+            timeout(Duration::from_millis(300), emitted.recv())
+                .await
+                .is_err(),
+            "unerlaubter Typ wurde durchgereicht"
+        );
 
         client.close(None).await.expect("schließen");
     }

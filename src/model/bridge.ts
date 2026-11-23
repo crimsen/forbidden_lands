@@ -53,7 +53,11 @@ export interface RollMessage extends BridgeMessage {
 /** Zugriff auf die Bridge; die Infrastruktur liefert die Implementierung. */
 export interface BridgeRepository {
   status(): Promise<boolean>;
+  /** Kopplungscode der Extension (Anzeige in den Einstellungen). */
+  token(): Promise<string>;
   roll(notation: string, label: string, target: RollTarget): Promise<string>;
+  /** Schickt eine beliebige Nachricht an die Extension (Frontend ist vertrauenswürdig). */
+  send(message: BridgeMessage): Promise<void>;
   listen(
     onMessage: (message: BridgeMessage) => void,
     onStatus: (connected: boolean) => void

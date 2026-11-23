@@ -33,9 +33,15 @@ pub fn run() {
             let connection = tauri::async_runtime::block_on(db::connect(
                 &dir.join("forbidden-lands.db"),
             ))?;
+            // Kopplungscode der Bridge: beim ersten Start einmalig erzeugt.
+            let token = tauri::async_runtime::block_on(db::meta_get_or_create(
+                &connection,
+                "bridge_token",
+            ))
+            .map_err(std::io::Error::other)?;
             app.manage(Db { db: connection });
 
-            app.manage(bridge::Bridge::default());
+            app.manage(bridge::Bridge::new(token));
             bridge::spawn(app.handle().clone());
 
             Ok(())
@@ -56,6 +62,8 @@ pub fn run() {
             commands::load_setting,
             commands::save_setting,
             bridge::bridge_status,
+            bridge::bridge_token,
+            bridge::bridge_send,
             bridge::bridge_roll,
             commands::write_text_file,
             commands::read_text_file

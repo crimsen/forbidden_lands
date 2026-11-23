@@ -13,18 +13,24 @@ interface FakeBridge {
   emit: (message: BridgeMessage) => void;
   status: (connected: boolean) => void;
   sent: SentRoll[];
+  messages: BridgeMessage[];
 }
 
 const fakeBridge = (): FakeBridge => {
   let onMessage: ((message: BridgeMessage) => void) | undefined;
   let onStatus: ((connected: boolean) => void) | undefined;
   const sent: SentRoll[] = [];
+  const messages: BridgeMessage[] = [];
   return {
     repository: {
       status: async () => true,
+      token: async () => "kopplungscode",
       roll: async (notation, _label, target) => {
         sent.push({ notation, target });
         return "roll-1";
+      },
+      send: async message => {
+        messages.push(message);
       },
       listen: async (message, status) => {
         onMessage = message;
@@ -32,6 +38,7 @@ const fakeBridge = (): FakeBridge => {
       }
     },
     sent,
+    messages,
     emit: message => onMessage?.(message),
     status: connected => onStatus?.(connected)
   };

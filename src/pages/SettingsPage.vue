@@ -42,6 +42,10 @@
                 : "Keine Extension verbunden (Port 47823)"
             }}
           </div>
+          <div class="text-caption text-grey-6">
+            Kopplungscode für die Extension:
+            <code>{{ bridge.pairingCode || "…" }}</code>
+          </div>
         </div>
         <q-btn
           color="primary"
