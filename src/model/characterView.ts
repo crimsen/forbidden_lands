@@ -78,6 +78,8 @@ export interface CharacterView {
     weaponOptions: { id: string; name: string; label: string; dice: number }[];
     /** Talente des Charakters, die Artefaktwürfel gewähren. */
     talentOptions: { name: string; label: string; die: number }[];
+    /** Bonus der Traglast durch das Talent Packesel. */
+    packeselBonus: number;
   };
   rolls: RollButton[];
 }
@@ -106,10 +108,14 @@ const capacity = (state: CharacterState): number => {
 };
 
 /** Würfe, die in der Extension als Buttons erscheinen. */
-const buildRolls = (state: CharacterState): RollButton[] => {
+const buildRolls = (state: CharacterState, catalog: Ruleset): RollButton[] => {
   const rolls: RollButton[] = [];
+  const attributeNames = catalog.attributes.length
+    ? catalog.attributes
+    : Object.keys(state.attributes);
 
-  for (const [name] of Object.entries(state.attributes)) {
+  for (const name of attributeNames) {
+    if (!state.attributes[name]) continue;
     const dice = attributeDice(state, name);
     if (dice > 0) {
       rolls.push({
@@ -278,9 +284,12 @@ export const buildCharacterView = (
         state.profession,
         state.advancedMode
       ).map(talent => talent.name),
+      packeselBonus: packeselBonus(
+        state.talents.find(row => row.name === "Packesel")?.level ?? 0
+      ),
       weaponOptions,
       talentOptions
     },
-    rolls: buildRolls(state)
+    rolls: buildRolls(state, catalog)
   };
 };
