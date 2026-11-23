@@ -32,3 +32,11 @@ game_logic/
 bugs/
 items/
 erklaerungen/
+
+# AI-Agenten und lokale Werkzeuge (nicht ins Repo)
+CLAUDE.md
+.opencode/
+.cursor/
+.aider*
+.continue/
+.github/copilot-instructions.md
