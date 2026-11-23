@@ -24,6 +24,12 @@ export const gearWeight = (properties: string): GearWeight => {
 export const weaponWeight = (name: string, properties: string): GearWeight =>
   name === "Unbewaffnet" ? "–" : gearWeight(properties);
 
+/** Bonuswürfel einer Waffe: "+2" → 2, "–" → 0. */
+export const weaponBonusDice = (bonus: string): number => {
+  const value = Number.parseInt(bonus, 10);
+  return Number.isNaN(value) ? 0 : value;
+};
+
 export const blankWeapon = (): Weapon => ({
   name: "Neue Waffe",
   grip: "1H",

@@ -427,7 +427,9 @@ mod tests {
     use sea_orm::ConnectOptions;
 
     use super::*;
-    use crate::model::{Appearance, GearEntry, GearSet, Money, Weapon};
+    use crate::model::{
+        Appearance, GearEntry, GearSet, Money, Talent, TalentLevel, Weapon,
+    };
 
     async fn memory_db() -> DatabaseConnection {
         // Eine In-Memory-DB lebt pro Verbindung, daher genau eine zulassen.
@@ -500,7 +502,17 @@ mod tests {
             items: vec![],
             consumables: vec!["Nahrung".to_string()],
             animals: vec![],
-            talents: vec![],
+            talents: vec![Talent {
+                name: "Speerkämpfer".to_string(),
+                category: "general".to_string(),
+                requirement: None,
+                magical: None,
+                levels: vec![TalentLevel {
+                    level: 3,
+                    effect: "W8-Artefaktwürfel".to_string(),
+                    artifact: Some(8),
+                }],
+            }],
             spells: vec![],
             spell_disciplines: vec![],
             states: vec![],
@@ -718,6 +730,8 @@ mod tests {
         let stored = load_ruleset(&db).await.unwrap().unwrap();
         assert_eq!(stored.id, id);
         assert_eq!(stored.ruleset.consumables, vec!["Nahrung".to_string()]);
+        // Der Round-Trip darf das Artefaktwürfel-Feld nicht verlieren.
+        assert_eq!(stored.ruleset.talents[0].levels[0].artifact, Some(8));
     }
 
     #[test]

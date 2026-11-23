@@ -214,6 +214,8 @@ pub struct Animal {
 pub struct TalentLevel {
     pub level: i64,
     pub effect: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

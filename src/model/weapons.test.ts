@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gearWeight, weaponWeight } from "./weapons";
+import { gearWeight, weaponBonusDice, weaponWeight } from "./weapons";
 
 describe("gearWeight", () => {
   it("derives the weight from the properties", () => {
@@ -21,5 +21,13 @@ describe("weaponWeight", () => {
 
   it("treats Unbewaffnet as weightless", () => {
     expect(weaponWeight("Unbewaffnet", "Stumpf")).toBe("–");
+  });
+});
+
+describe("weaponBonusDice", () => {
+  it("parses the bonus into dice", () => {
+    expect(weaponBonusDice("+1")).toBe(1);
+    expect(weaponBonusDice("+2")).toBe(2);
+    expect(weaponBonusDice("–")).toBe(0);
   });
 });

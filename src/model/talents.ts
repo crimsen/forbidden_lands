@@ -1,8 +1,12 @@
+import type { ArtifactDie } from "./roll";
+
 export type TalentCategory = "kin" | "profession" | "general";
 
 export interface TalentLevel {
   level: number;
   effect: string;
+  /** Artefaktwürfel, den diese Stufe gewährt (W8/W10/W12). */
+  artifact?: ArtifactDie;
 }
 
 export interface Talent {
@@ -533,7 +537,11 @@ const GENERAL_TALENTS: Talent[] = [
         effect:
           "Mit einer Axt mindestens 1 Schaden → automatische kritische Verletzung (Schnittwunde). Keine Wirkung gegen Tiere oder Monster."
       },
-      { level: 3, effect: "W8-Artefaktwürfel auf jeden Angriff mit einer Axt." }
+      {
+        level: 3,
+        effect: "W8-Artefaktwürfel auf jeden Angriff mit einer Axt.",
+        artifact: 8
+      }
     ]
   },
   {
@@ -544,7 +552,8 @@ const GENERAL_TALENTS: Talent[] = [
       { level: 2, effect: "+1 auf Würfe zum Errichten von Anlagen." },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf Würfe zum Errichten von Anlagen."
+        effect: "W8-Artefaktwürfel auf Würfe zum Errichten von Anlagen.",
+        artifact: 8
       }
     ]
   },
@@ -558,7 +567,11 @@ const GENERAL_TALENTS: Talent[] = [
           "Beim Bedrohen Kraft statt Manipulation; das Ziel kann keine Gegenleistung verlangen, darf aber angreifen."
       },
       { level: 2, effect: "+1 auf Kraftwürfe beim Bedrohen." },
-      { level: 3, effect: "W8-Artefaktwürfel auf Kraftwürfe beim Bedrohen." }
+      {
+        level: 3,
+        effect: "W8-Artefaktwürfel auf Kraftwürfe beim Bedrohen.",
+        artifact: 8
+      }
     ]
   },
   {
@@ -583,7 +596,8 @@ const GENERAL_TALENTS: Talent[] = [
       {
         level: 3,
         effect:
-          "Berittener Sturmangriff: Nahkampfangriff mit einem W8-Artefaktwürfel."
+          "Berittener Sturmangriff: Nahkampfangriff mit einem W8-Artefaktwürfel.",
+        artifact: 8
       }
     ]
   },
@@ -649,7 +663,11 @@ const GENERAL_TALENTS: Talent[] = [
         level: 2,
         effect: "Angriffe gegen Monster verursachen 1 zusätzlichen Schaden."
       },
-      { level: 3, effect: "W8-Artefaktwürfel auf Angriffe gegen Monster." }
+      {
+        level: 3,
+        effect: "W8-Artefaktwürfel auf Angriffe gegen Monster.",
+        artifact: 8
+      }
     ]
   },
   {
@@ -743,7 +761,8 @@ const GENERAL_TALENTS: Talent[] = [
       { level: 2, effect: "+1 auf alle Würfe zum Brauen von Giften." },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf alle Würfe zum Brauen von Giften."
+        effect: "W8-Artefaktwürfel auf alle Würfe zum Brauen von Giften.",
+        artifact: 8
       }
     ]
   },
@@ -779,7 +798,8 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf jeden Angriff mit einer stumpfen Waffe."
+        effect: "W8-Artefaktwürfel auf jeden Angriff mit einer stumpfen Waffe.",
+        artifact: 8
       }
     ]
   },
@@ -836,7 +856,11 @@ const GENERAL_TALENTS: Talent[] = [
     levels: [
       { level: 1, effect: "+1 auf Überleben beim Vorangehen." },
       { level: 2, effect: "Ein Tagesabschnitt Vorangehen zählt als Ausruhen." },
-      { level: 3, effect: "W8-Artefaktwürfel auf Überleben beim Vorangehen." }
+      {
+        level: 3,
+        effect: "W8-Artefaktwürfel auf Überleben beim Vorangehen.",
+        artifact: 8
+      }
     ]
   },
   {
@@ -850,7 +874,8 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf jeden Angriff mit Messer oder Dolch."
+        effect: "W8-Artefaktwürfel auf jeden Angriff mit Messer oder Dolch.",
+        artifact: 8
       }
     ]
   },
@@ -878,7 +903,9 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf Überleben beim Aufschlagen eines Lagers."
+        effect:
+          "W8-Artefaktwürfel auf Überleben beim Aufschlagen eines Lagers.",
+        artifact: 8
       }
     ]
   },
@@ -892,7 +919,11 @@ const GENERAL_TALENTS: Talent[] = [
         effect:
           "Kopfstoß als gewöhnlicher unbewaffneter, aber schneller Angriff."
       },
-      { level: 3, effect: "W8-Artefaktwürfel auf alle unbewaffneten Angriffe." }
+      {
+        level: 3,
+        effect: "W8-Artefaktwürfel auf alle unbewaffneten Angriffe.",
+        artifact: 8
+      }
     ]
   },
   {
@@ -907,7 +938,8 @@ const GENERAL_TALENTS: Talent[] = [
       { level: 2, effect: "+1 auf Manipulation, wenn du beleidigst." },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf Manipulation, wenn du beleidigst."
+        effect: "W8-Artefaktwürfel auf Manipulation, wenn du beleidigst.",
+        artifact: 8
       }
     ]
   },
@@ -943,7 +975,8 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf jeden Angriff mit Bogen oder Armbrust."
+        effect: "W8-Artefaktwürfel auf jeden Angriff mit Bogen oder Armbrust.",
+        artifact: 8
       }
     ]
   },
@@ -958,7 +991,8 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf jede Parade mit einem Schild."
+        effect: "W8-Artefaktwürfel auf jede Parade mit einem Schild.",
+        artifact: 8
       }
     ]
   },
@@ -974,7 +1008,8 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf den Wurf zum Schlösserknacken."
+        effect: "W8-Artefaktwürfel auf den Wurf zum Schlösserknacken.",
+        artifact: 8
       }
     ]
   },
@@ -1082,7 +1117,8 @@ const GENERAL_TALENTS: Talent[] = [
       {
         level: 3,
         effect:
-          "W8-Artefaktwürfel auf jeden Angriff und jede Parade mit einem Schwert."
+          "W8-Artefaktwürfel auf jeden Angriff und jede Parade mit einem Schwert.",
+        artifact: 8
       }
     ]
   },
@@ -1103,7 +1139,8 @@ const GENERAL_TALENTS: Talent[] = [
       {
         level: 3,
         effect:
-          "W8-Artefaktwürfel auf Auskundschaften, um einen Hinterhalt zu bemerken."
+          "W8-Artefaktwürfel auf Auskundschaften, um einen Hinterhalt zu bemerken.",
+        artifact: 8
       }
     ]
   },
@@ -1118,7 +1155,8 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf Überleben beim Vorangehen auf See."
+        effect: "W8-Artefaktwürfel auf Überleben beim Vorangehen auf See.",
+        artifact: 8
       }
     ]
   },
@@ -1139,7 +1177,8 @@ const GENERAL_TALENTS: Talent[] = [
       {
         level: 3,
         effect:
-          "W8-Artefaktwürfel auf jeden Angriff mit Speer, Pike, Hellebarde oder Dreizack."
+          "W8-Artefaktwürfel auf jeden Angriff mit Speer, Pike, Hellebarde oder Dreizack.",
+        artifact: 8
       }
     ]
   },
@@ -1171,7 +1210,8 @@ const GENERAL_TALENTS: Talent[] = [
       { level: 2, effect: "+1 auf den Angriff bei einem Sturmangriff." },
       {
         level: 3,
-        effect: "W8-Artefaktwürfel auf den Angriff bei einem Sturmangriff."
+        effect: "W8-Artefaktwürfel auf den Angriff bei einem Sturmangriff.",
+        artifact: 8
       }
     ]
   },
@@ -1185,7 +1225,9 @@ const GENERAL_TALENTS: Talent[] = [
       },
       {
         level: 2,
-        effect: "W8-Artefaktwürfel, wenn jemand versucht, dich zu manipulieren."
+        effect:
+          "W8-Artefaktwürfel, wenn jemand versucht, dich zu manipulieren.",
+        artifact: 8
       },
       { level: 3, effect: "Du kannst nicht manipuliert werden." }
     ]
@@ -1235,7 +1277,8 @@ const GENERAL_TALENTS: Talent[] = [
       {
         level: 3,
         effect:
-          "W8-Artefaktwürfel auf jeden Angriff mit Wurfwaffe oder Schleuder."
+          "W8-Artefaktwürfel auf jeden Angriff mit Wurfwaffe oder Schleuder.",
+        artifact: 8
       }
     ]
   }
@@ -1249,6 +1292,15 @@ export const TALENTS: Talent[] = [
 
 export const findTalent = (talents: Talent[], name: string) =>
   talents.find(t => t.name === name);
+
+/** Artefaktwürfel der erreichten Talentstufe (Feld `artifact`). */
+export const talentArtifactDice = (
+  talent: Talent,
+  level: number
+): ArtifactDie[] => {
+  const entry = talent.levels.find(l => l.level === level);
+  return entry?.artifact ? [entry.artifact] : [];
+};
 
 export const kinTalentFor = (talents: Talent[], kin: string) =>
   talents.find(t => t.category === "kin" && t.requirement === kin);

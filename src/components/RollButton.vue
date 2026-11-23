@@ -93,10 +93,24 @@
           />
         </div>
 
+        <q-select
+          v-model="weaponId"
+          :options="weaponOptions"
+          label="Waffe"
+          dense
+          outlined
+          emit-value
+          map-options
+          options-dense
+          class="q-mt-xs"
+        />
+
         <div class="row items-center no-wrap">
           <div class="col">
-            Waffe
-            <span class="text-caption text-grey-6">· Waffe</span>
+            Waffenwürfel
+            <span v-if="selectedWeapon" class="text-caption text-grey-6">
+              · {{ selectedWeapon.name }}
+            </span>
           </div>
           <q-btn
             flat
@@ -118,6 +132,20 @@
             @click="weaponDice++"
           />
         </div>
+
+        <q-select
+          v-model="talentNames"
+          :options="talentOptions"
+          label="Talent (Artefaktwürfel)"
+          dense
+          outlined
+          multiple
+          use-chips
+          emit-value
+          map-options
+          options-dense
+          class="q-mt-xs"
+        />
 
         <div
           v-for="sides in ARTIFACT_DICE"
@@ -235,7 +263,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import {
   ROLL_TARGETS,
   type DiceResult,
@@ -255,6 +283,8 @@ import {
 import { useBridgeStore } from "@/stores/bridge";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharacterStore } from "@/stores/character";
+import { weaponBonusDice } from "@/model/weapons";
+import { talentArtifactDice } from "@/model/talents";
 
 const props = defineProps<{
   /** Ohne Attribut gilt der freie Modus: alle Zähler frei, Titel eingebbar. */
@@ -281,7 +311,44 @@ const open = ref(false);
 const attributeDice = ref(0);
 const skillDice = ref(0);
 const weaponDice = ref(0);
+const weaponId = ref("");
+const weaponOptions = computed(() => [
+  { label: "Keine Waffe", value: "" },
+  ...character.characterGear.weapons.map(entry => ({
+    label: `${entry.data.name} (${entry.data.bonus})`,
+    value: entry.id
+  }))
+]);
+const selectedWeapon = computed(
+  () =>
+    character.characterGear.weapons.find(row => row.id === weaponId.value)
+      ?.data ?? null
+);
+// Bonuswürfel der gewählten Waffe automatisch als Waffenwürfel übernehmen.
+watch(weaponId, () => {
+  weaponDice.value = weaponBonusDice(selectedWeapon.value?.bonus ?? "");
+});
 const artifactDice = ref<Record<ArtifactDie, number>>({ 8: 0, 10: 0, 12: 0 });
+const talentNames = ref<string[]>([]);
+const talentOptions = computed(() =>
+  character.talents.flatMap(row => {
+    const talent = catalog.findTalent(row.name);
+    const die = talent ? talentArtifactDice(talent, row.level)[0] : undefined;
+    return die ? [{ label: `${row.name} (W${die})`, value: row.name }] : [];
+  })
+);
+// Artefaktwürfel der gewählten Talente automatisch übernehmen.
+watch(talentNames, () => {
+  artifactDice.value = { 8: 0, 10: 0, 12: 0 };
+  for (const name of talentNames.value) {
+    const row = character.talents.find(entry => entry.name === name);
+    const talent = catalog.findTalent(name);
+    if (!row || !talent) continue;
+    for (const die of talentArtifactDice(talent, row.level)) {
+      artifactDice.value[die]++;
+    }
+  }
+});
 const loading = ref(false);
 const result = ref<DiceResult | null>(null);
 const notice = ref("");
@@ -325,6 +392,7 @@ const notation = computed(() =>
     skillDice: skillDice.value,
     skill: props.skill ?? (general.value ? "Fertigkeit" : undefined),
     weaponDice: weaponDice.value,
+    weapon: selectedWeapon.value?.name,
     artifacts: ARTIFACT_DICE.map(sides => ({
       sides,
       dice: artifactDice.value[sides]
@@ -357,7 +425,9 @@ const show = () => {
   );
   skillDice.value = Math.max(0, props.skillValue ?? 0);
   weaponDice.value = 0;
+  weaponId.value = "";
   artifactDice.value = { 8: 0, 10: 0, 12: 0 };
+  talentNames.value = [];
   title.value = "";
   if (!generalAttribute.value)
     generalAttribute.value = catalog.attributes[0] ?? "";
