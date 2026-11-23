@@ -14,6 +14,7 @@ import type { Weapon } from "@/model/weapons";
 import type { ArmorItem, ArmorPart } from "@/model/armor";
 import type { GearItem } from "@/model/items";
 import {
+  applyConsumableUse,
   consumableForItem,
   downgradeDie,
   upgradeDie,
@@ -382,6 +383,12 @@ export const useCharacterStore = defineStore("character", () => {
     if (entry) entry.data.die = downgradeDie(entry.data.die);
   };
 
+  /** Verwendung mit gewürfeltem Wert: nur bei 1 oder 2 eine Stufe senken. */
+  const useConsumableRoll = (id: string, value: number) => {
+    const entry = characterGear.value.consumables.find(row => row.id === id);
+    if (entry) entry.data.die = applyConsumableUse(entry.data.die, value);
+  };
+
   const addItemToCarrier = (item: GearItem, carrierId: string) => {
     if (carrierId === "character") {
       addItem(item);
@@ -631,6 +638,7 @@ export const useCharacterStore = defineStore("character", () => {
     removeItem,
     addConsumableUnit,
     useConsumable,
+    useConsumableRoll,
     setConsumableDie,
     removeEntry,
     setEquipped,

@@ -34,3 +34,25 @@ export const downgradeDie = (die: ResourceDie | null): ResourceDie | null => {
   const index = RESOURCE_DICE.indexOf(die);
   return index <= 0 ? null : (RESOURCE_DICE[index - 1] ?? null);
 };
+
+/** Augenzahl der Würfelart: W6 → 6, W12 → 12. */
+export const resourceDieSides = (die: ResourceDie): number =>
+  Number(die.slice(1));
+
+/** Ressourcenwürfel nach einer Verwendung: bei 1 oder 2 eine Stufe runter. */
+export const applyConsumableUse = (
+  die: ResourceDie | null,
+  value: number
+): ResourceDie | null => (value <= 2 ? downgradeDie(die) : die);
+
+/** Beschriftung für Dice+; Klammern und Rechenzeichen brechen die Notation
+ *  (siehe erklaerungen/owlbear-bridge.md), z. B. "Pfeile (Holzspitze)". */
+const diceLabel = (name: string): string =>
+  name
+    .replace(/[+\-*/,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/** Dice+-Notation eines Ressourcenwurfs, z. B. `1d8{R}#Pfeile Holzspitze`. */
+export const resourceRollNotation = (name: string, die: ResourceDie): string =>
+  `1d${resourceDieSides(die)}{R}#${diceLabel(name)}`;

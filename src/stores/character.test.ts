@@ -405,6 +405,26 @@ describe("character store", () => {
     expect(store.currentLoad).toBe(0);
   });
 
+  it("lowers the consumable only when the use roll is a 1 or 2", () => {
+    const store = useCharacterStore();
+    const food = store.characterGear.consumables.find(
+      row => row.data.name === "Nahrung"
+    );
+    if (!food) throw new Error("Nahrung fehlt");
+
+    store.addConsumableUnit(food.id);
+    store.addConsumableUnit(food.id); // W8
+
+    store.useConsumableRoll(food.id, 5);
+    expect(food.data.die).toBe("W8");
+
+    store.useConsumableRoll(food.id, 2);
+    expect(food.data.die).toBe("W6");
+
+    store.useConsumableRoll(food.id, 1);
+    expect(food.data.die).toBeNull();
+  });
+
   it("routes consumable items to the resource die instead of the inventory", () => {
     const store = useCharacterStore();
 

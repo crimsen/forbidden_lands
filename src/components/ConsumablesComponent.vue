@@ -25,6 +25,24 @@
         flat
         round
         size="sm"
+        icon="mdi-dice-multiple"
+        :loading="rollingId === entry.id"
+        :disable="entry.data.die === null || !bridge.connected"
+        @click="rollConsumable(entry.id)"
+      >
+        <q-tooltip>
+          {{
+            bridge.connected
+              ? "Verwendung würfeln: bei 1–2 eine Stufe senken"
+              : "Owlbear-Extension nicht verbunden"
+          }}
+        </q-tooltip>
+      </q-btn>
+      <q-btn
+        dense
+        flat
+        round
+        size="sm"
         icon="mdi-minus"
         :disable="entry.data.die === null"
         @click="store.useConsumable(entry.id)"
@@ -47,12 +65,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import { Notify } from "quasar";
 import { useCharacterStore } from "@/stores/character";
 import { useCatalogStore } from "@/stores/catalog";
+import { useBridgeStore } from "@/stores/bridge";
+import { resourceRollNotation } from "@/model/consumables";
+import type { RollMessage } from "@/model/bridge";
 
 const store = useCharacterStore();
 const catalog = useCatalogStore();
+const bridge = useBridgeStore();
 
 // Nahrung/Wasser immer, andere nur wenn vorhanden
 const visibleConsumables = computed(() =>
@@ -61,4 +84,35 @@ const visibleConsumables = computed(() =>
       catalog.consumables.includes(entry.data.name) || entry.data.die !== null
   )
 );
+
+const rollingId = ref("");
+
+/** Würfelt den Ressourcenwürfel und senkt ihn bei 1 oder 2. */
+const rollConsumable = async (id: string) => {
+  const entry = store.characterGear.consumables.find(row => row.id === id);
+  const die = entry?.data.die ?? null;
+  if (!entry || !die) return;
+  rollingId.value = id;
+  const message: RollMessage | null = await bridge.roll(
+    resourceRollNotation(entry.data.name, die),
+    entry.data.name,
+    bridge.target
+  );
+  rollingId.value = "";
+  const value = message?.result?.result?.groups[0]?.dice[0]?.value;
+  if (value === undefined) {
+    Notify.create({
+      color: "negative",
+      message: bridge.error || "Der Wurf ist fehlgeschlagen."
+    });
+    return;
+  }
+  store.useConsumableRoll(id, value);
+  const after = entry.data.die;
+  const outcome =
+    after === null ? "aufgebraucht" : after === die ? "bleibt" : "gesenkt";
+  Notify.create({
+    message: `${entry.data.name} ${die} → ${value} · ${outcome}`
+  });
+};
 </script>
