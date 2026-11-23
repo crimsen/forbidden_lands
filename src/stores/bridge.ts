@@ -168,16 +168,20 @@ export const useBridgeStore = defineStore("bridge", () => {
 
     if (kind === "check") {
       attributeDice = Math.max(0, num(params.attributeDice));
+      const skillDice = num(params.skillDice);
+      const free = params.free === true;
       notation = rollNotation({
         attributeDice,
         attribute: str(params.attribute) || "Attribut",
-        skillDice: num(params.skillDice),
-        skill: optionalStr(params.skill),
+        skillDice,
+        skill:
+          optionalStr(params.skill) ??
+          (free && skillDice > 0 ? "Fertigkeit" : undefined),
         weaponDice: num(params.weaponDice),
         weapon: optionalStr(params.weapon),
         artifacts: artifactParams(params.artifacts)
       });
-      label = str(params.label) || "Wurf";
+      label = str(params.label) || (free ? "Freier Wurf" : "Wurf");
     } else if (kind === "armor") {
       const ids = Array.isArray(params.armorIds)
         ? params.armorIds.map(String)
@@ -276,7 +280,9 @@ export const useBridgeStore = defineStore("bridge", () => {
         (context.pushCount === 0 ||
           (character.kin === "Zwerge" && character.willpower > 0));
       evaluation = evaluateCheck(diceResult, {
-        label: str(context.params.label) || "Wurf",
+        label:
+          str(context.params.label) ||
+          (context.params.free === true ? "Freier Wurf" : "Wurf"),
         attribute: str(context.params.attribute) || "Attribut",
         canPush,
         pushLabel:
@@ -349,7 +355,8 @@ export const useBridgeStore = defineStore("bridge", () => {
     try {
       const id = await deps.bridge.roll(
         notation,
-        str(context.params.label) || "Wurf",
+        str(context.params.label) ||
+          (context.params.free === true ? "Freier Wurf" : "Wurf"),
         context.target
       );
       byRollId.set(id, context);
