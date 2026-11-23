@@ -215,12 +215,11 @@
           </span>
         </div>
         <div
-          v-if="pushCount > 0 && failures > 0"
+          v-if="pushCount > 0 && appliedFailures > 0"
           class="text-caption text-grey-6"
         >
-          Attributschaden bereits verrechnet: {{ failures }} Schaden · +{{
-            failures
-          }}
+          Attributschaden bereits verrechnet: {{ appliedFailures }} Schaden ·
+          +{{ appliedFailures }}
           WP
         </div>
         <div v-if="canPush" class="q-mt-sm">
@@ -353,6 +352,8 @@ const loading = ref(false);
 const result = ref<DiceResult | null>(null);
 const notice = ref("");
 const pushCount = ref(0);
+/** Tatsächlich angerechnete Attribut-1en (nicht die des neuen Wurfs). */
+const appliedFailures = ref(0);
 
 const successes = computed(() =>
   result.value ? countSuccesses(result.value.groups) : 0
@@ -434,12 +435,14 @@ const show = () => {
   result.value = null;
   notice.value = "";
   pushCount.value = 0;
+  appliedFailures.value = 0;
   open.value = true;
 };
 
 /** Attribut-1en verrechnen: Schaden, WP und weniger Attributwürfel. */
 const applyFailures = () => {
   const damage = failures.value;
+  appliedFailures.value = damage;
   if (damage > 0) {
     const attribute = character.attributes[damageAttribute.value];
     if (attribute) applyAttributeDamage(attribute, damage);
