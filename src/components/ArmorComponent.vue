@@ -1,6 +1,9 @@
 <template>
   <div>
-    <div class="text-subtitle1 q-mb-sm">Rüstung &amp; Schilde</div>
+    <div class="row items-center no-wrap q-mb-sm">
+      <div class="col text-subtitle1">Rüstung &amp; Schilde</div>
+      <ArmorRollButton />
+    </div>
 
     <div v-for="part in parts" :key="part" class="q-mb-md">
       <div class="row items-center q-mb-xs">
@@ -68,6 +71,7 @@
 import { computed, ref } from "vue";
 import type { QTableColumn } from "quasar";
 import ArmorDialog from "./ArmorDialog.vue";
+import ArmorRollButton from "./ArmorRollButton.vue";
 import { blankArmor, type ArmorItem, type ArmorPart } from "@/model/armor";
 import type { GearEntry } from "@/model/gear";
 import { useCharacterStore } from "@/stores/character";

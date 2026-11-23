@@ -11,7 +11,11 @@ import {
   type GearCatalog
 } from "@/model/creation";
 import type { Weapon } from "@/model/weapons";
-import type { ArmorItem, ArmorPart } from "@/model/armor";
+import {
+  degradeArmorRating,
+  type ArmorItem,
+  type ArmorPart
+} from "@/model/armor";
 import type { GearItem } from "@/model/items";
 import {
   applyConsumableUse,
@@ -333,6 +337,13 @@ export const useCharacterStore = defineStore("character", () => {
     );
   };
 
+  /** Rüstungsabnutzung: senkt den Rüstungsschutz eines Teils (nicht unter 0). */
+  const degradeArmor = (id: string, amount: number) => {
+    const entry = characterGear.value.armor.find(row => row.id === id);
+    if (entry)
+      entry.data.rating = degradeArmorRating(entry.data.rating, amount);
+  };
+
   const ensureConsumable = (consumableName: string) => {
     let entry = characterGear.value.consumables.find(
       row => row.data.name === consumableName
@@ -633,6 +644,7 @@ export const useCharacterStore = defineStore("character", () => {
     removeWeapon,
     setArmor,
     clearArmor,
+    degradeArmor,
     addItem,
     updateItem,
     removeItem,

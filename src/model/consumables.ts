@@ -1,3 +1,5 @@
+import { diceLabel } from "./roll";
+
 export type ResourceDie = "W6" | "W8" | "W10" | "W12";
 
 export const RESOURCE_DICE: ResourceDie[] = ["W6", "W8", "W10", "W12"];
@@ -44,14 +46,6 @@ export const applyConsumableUse = (
   die: ResourceDie | null,
   value: number
 ): ResourceDie | null => (value <= 2 ? downgradeDie(die) : die);
-
-/** Beschriftung für Dice+; Klammern und Rechenzeichen brechen die Notation
- *  (siehe erklaerungen/owlbear-bridge.md), z. B. "Pfeile (Holzspitze)". */
-const diceLabel = (name: string): string =>
-  name
-    .replace(/[+\-*/,()]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 
 /** Dice+-Notation eines Ressourcenwurfs, z. B. `1d8{R}#Pfeile Holzspitze`. */
 export const resourceRollNotation = (name: string, die: ResourceDie): string =>

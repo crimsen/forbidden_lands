@@ -43,6 +43,14 @@ export interface RollDice {
 const group = (dice: number, marker: string, name: string, sides = 6) =>
   `${dice}d${sides}{${marker}}#${name}`;
 
+/** Beschriftung für Dice+; Klammern, Komma und Rechenzeichen brechen die
+ *  Notation (siehe erklaerungen/owlbear-bridge.md), z. B. "Helm, offen". */
+export const diceLabel = (name: string): string =>
+  name
+    .replace(/[+\-*/,()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
 /**
  * Dice+-Notation `x d6{A}#Name + y d6{F}#Name + z d6{W}#Name`, wobei der Marker
  * in den Klammern die Würfelart festhält: A = Attribut, F = Fertigkeit,
@@ -88,17 +96,20 @@ export const countSuccesses = (groups: DiceGroup[]): number =>
 export const isArtifactGroup = (group: DiceGroup): boolean =>
   ARTIFACT_DICE.some(sides => group.diceModel === `W${sides}`);
 
-/** Einsen in der Attributgruppe; lösen beim Strapazieren Schaden aus. */
-export const attributeFailures = (
-  groups: DiceGroup[],
-  attribute: string
-): number =>
+/** Einsen in der Gruppe mit dieser Beschriftung (Attributschaden, Banes). */
+export const groupBanes = (groups: DiceGroup[], description: string): number =>
   groups
-    .filter(group => group.description === attribute)
+    .filter(group => group.description === description)
     .reduce(
       (sum, group) => sum + group.dice.filter(die => die.value === 1).length,
       0
     );
+
+/** Einsen in der Attributgruppe; lösen beim Strapazieren Schaden aus. */
+export const attributeFailures = (
+  groups: DiceGroup[],
+  attribute: string
+): number => groupBanes(groups, attribute);
 
 /** Schaden auf ein Attribut; mehr als der Attributwert geht nicht. */
 export const applyAttributeDamage = (

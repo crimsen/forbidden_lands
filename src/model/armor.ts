@@ -1,5 +1,6 @@
 import { gearWeight, type GearWeight } from "./weapons";
 import type { Rarity } from "./items";
+import { diceLabel } from "./roll";
 
 export type ArmorPart = "Kopf" | "Körper" | "Schild";
 
@@ -80,3 +81,24 @@ export const ARMOR_ITEMS: ArmorItem[] = [
   armor("Schild, klein", "Schild", 1, "Leicht", 6, "Häufig"),
   armor("Schild, groß", "Schild", 2, "–", 15, "Unüblich")
 ];
+
+/** Würfelanzahl eines Rüstungswurfs: Summe der Rüstungswerte der Teile. */
+export const armorDice = (armors: ArmorItem[]): number =>
+  armors.reduce((total, armor) => total + armor.rating, 0);
+
+/** Schaden auf Stärke nach dem Rüstungswurf; nie negativ. */
+export const damageAfterArmor = (damage: number, absorbed: number): number =>
+  Math.max(0, damage - absorbed);
+
+/** Dice+-Notation des Rüstungswurfs: eine Gruppe je Teil, damit die 1en der
+ *  jeweiligen Rüstung zugeordnet werden können, z. B.
+ *  `2d6{R}#Lederrüstung + 2d6{R}#Helm offen`. */
+export const armorRollNotation = (armors: ArmorItem[]): string =>
+  armors
+    .filter(armor => armor.rating > 0)
+    .map(armor => `${armor.rating}d6{R}#${diceLabel(armor.name)}`)
+    .join(" + ");
+
+/** Rüstungswert nach Abnutzung; nie negativ. */
+export const degradeArmorRating = (rating: number, amount: number): number =>
+  Math.max(0, rating - amount);

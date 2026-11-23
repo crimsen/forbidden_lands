@@ -308,6 +308,27 @@ describe("character store", () => {
     expect(equipped()).toBeUndefined();
   });
 
+  it("degrades armor rating without going below zero", () => {
+    const store = useCharacterStore();
+    const body = ARMOR_ITEMS.find(
+      item => item.name === "Kettenrüstung" && item.part === "Körper"
+    );
+    if (!body) throw new Error("Kettenrüstung fehlt");
+
+    store.setArmor(body);
+    const armor = store.characterGear.armor.find(
+      row => row.data.part === "Körper"
+    );
+    if (!armor) throw new Error("Rüstung fehlt");
+    expect(armor.data.rating).toBe(6);
+
+    store.degradeArmor(armor.id, 2);
+    expect(armor.data.rating).toBe(4);
+
+    store.degradeArmor(armor.id, 9);
+    expect(armor.data.rating).toBe(0);
+  });
+
   it("moves gear to a mount and back without equipment", () => {
     const store = useCharacterStore();
     store.addMount();

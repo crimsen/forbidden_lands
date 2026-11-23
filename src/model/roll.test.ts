@@ -4,7 +4,9 @@ import {
   applyAttributeDamage,
   attributeFailures,
   countSuccesses,
+  diceLabel,
   dieSuccesses,
+  groupBanes,
   groupSuccesses,
   isArtifactGroup,
   rollNotation,
@@ -141,6 +143,22 @@ describe("isArtifactGroup", () => {
     expect(isArtifactGroup(artifactGroup(12, 6))).toBe(true);
     expect(isArtifactGroup(group("Waffe", 6))).toBe(false);
     expect(isArtifactGroup(group("Stärke", 6))).toBe(false);
+  });
+});
+
+describe("groupBanes", () => {
+  it("counts ones in the matching group", () => {
+    const groups = [group("Rüstung", 1, 6, 1), group("Helm", 6)];
+
+    expect(groupBanes(groups, "Rüstung")).toBe(2);
+    expect(groupBanes(groups, "Helm")).toBe(0);
+  });
+});
+
+describe("diceLabel", () => {
+  it("strips brackets, commas and operators", () => {
+    expect(diceLabel("Helm, offen")).toBe("Helm offen");
+    expect(diceLabel("Pfeile (Holzspitze)")).toBe("Pfeile Holzspitze");
   });
 });
 
