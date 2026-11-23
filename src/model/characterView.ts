@@ -1,6 +1,6 @@
 import type { CharacterState } from "./character";
 import type { Ruleset } from "./ruleset";
-import { EVENT_ROLL, rollNotation } from "./roll";
+import { rollNotation } from "./roll";
 import { armorRollNotation } from "./armor";
 import { resourceRollNotation } from "./consumables";
 import { weaponBonusDice } from "./weapons";
@@ -222,31 +222,6 @@ const buildRolls = (state: CharacterState, catalog: Ruleset): RollButton[] => {
       params: { kind: "consumable", refId: entry.id }
     });
   }
-
-  rolls.push({
-    id: "event",
-    group: "event",
-    label: EVENT_ROLL.label,
-    notation: EVENT_ROLL.notation,
-    params: { kind: "event" }
-  });
-
-  rolls.push({
-    id: "free",
-    group: "free",
-    label: "Freier Wurf",
-    notation: "",
-    params: {
-      kind: "check",
-      free: true,
-      label: "",
-      attribute: Object.keys(state.attributes)[0] ?? "Stärke",
-      attributeDice: 0,
-      skillDice: 0,
-      weaponDice: 0,
-      artifacts: []
-    }
-  });
 
   return rolls;
 };
