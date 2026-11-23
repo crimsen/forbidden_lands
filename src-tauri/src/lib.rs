@@ -15,6 +15,7 @@ use db::{portable_base, resolve_data_dir, Db};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -63,6 +64,7 @@ pub fn run() {
             commands::save_setting,
             bridge::bridge_status,
             bridge::bridge_token,
+            bridge::bridge_regenerate_token,
             bridge::bridge_send,
             bridge::bridge_roll,
             commands::write_text_file,

@@ -56,6 +56,7 @@ export const createTauriSettingsRepository = (): SettingsRepository => ({
 export const createTauriBridgeRepository = (): BridgeRepository => ({
   status: () => invoke<boolean>("bridge_status"),
   token: () => invoke<string>("bridge_token"),
+  regenerateToken: () => invoke<string>("bridge_regenerate_token"),
   roll: (notation, label, target) =>
     invoke<string>("bridge_roll", { notation, label, target }),
   send: message => invoke<void>("bridge_send", { message }),

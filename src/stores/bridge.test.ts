@@ -29,6 +29,7 @@ const fakeBridge = (): FakeBridge => {
     repository: {
       status: async () => true,
       token: async () => "kopplungscode",
+      regenerateToken: async () => "neuer-kopplungscode",
       roll: async (notation, _label, target) => {
         sent.push({ notation, target });
         return "roll-1";

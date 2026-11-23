@@ -61,6 +61,8 @@ export interface BridgeRepository {
   status(): Promise<boolean>;
   /** Kopplungscode der Extension (Anzeige in den Einstellungen). */
   token(): Promise<string>;
+  /** Erzeugt einen neuen Kopplungscode und trennt die Extension. */
+  regenerateToken(): Promise<string>;
   roll(notation: string, label: string, target: RollTarget): Promise<string>;
   /** Schickt eine beliebige Nachricht an die Extension (Frontend ist vertrauenswürdig). */
   send(message: BridgeMessage): Promise<void>;

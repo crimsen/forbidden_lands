@@ -42,9 +42,26 @@
                 : "Keine Extension verbunden (Port 47823)"
             }}
           </div>
-          <div class="text-caption text-grey-6">
-            Kopplungscode für die Extension:
-            <code>{{ bridge.pairingCode || "…" }}</code>
+          <div class="row items-center q-gutter-sm q-mt-xs">
+            <code class="text-body2">{{ bridge.pairingCode || "…" }}</code>
+            <q-btn
+              dense
+              flat
+              round
+              size="sm"
+              icon="mdi-content-copy"
+              :disable="!bridge.pairingCode"
+              @click="copyToken"
+            >
+              <q-tooltip>Kopplungscode kopieren</q-tooltip>
+            </q-btn>
+            <q-btn
+              dense
+              flat
+              icon="mdi-refresh"
+              label="Neu generieren"
+              @click="confirmingToken = true"
+            />
           </div>
         </div>
         <q-btn
@@ -129,12 +146,33 @@
         </div>
       </div>
     </q-card>
+
+    <q-dialog v-model="confirmingToken">
+      <q-card style="min-width: 320px">
+        <q-card-section class="text-subtitle1">
+          Neuen Kopplungscode erzeugen?
+        </q-card-section>
+        <q-card-section class="q-pt-none text-body2">
+          Die Verbindung zur Extension wird getrennt. Dort muss danach der neue
+          Code eingetragen werden.
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat label="Abbrechen" v-close-popup />
+          <q-btn
+            color="primary"
+            label="Neu generieren"
+            @click="regenerateToken"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Notify } from "quasar";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { findPanel, MAX_SPAN, MIN_SPAN } from "@/model/layout";
 import {
   fileNameFor,
@@ -148,8 +186,37 @@ import { useBridgeStore } from "@/stores/bridge";
 const settings = useSettingsStore();
 const bridge = useBridgeStore();
 const dragIndex = ref<number | null>(null);
+const confirmingToken = ref(false);
 
 const testRoll = () => void bridge.roll("3d6", "Testwurf");
+
+const copyToken = async () => {
+  try {
+    await writeText(bridge.pairingCode);
+    Notify.create({ message: "Kopplungscode kopiert", color: "positive" });
+  } catch (error) {
+    Notify.create({
+      message: `Kopieren fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
+};
+
+const regenerateToken = async () => {
+  confirmingToken.value = false;
+  try {
+    await bridge.regenerate();
+    Notify.create({
+      message: "Neuer Kopplungscode erzeugt",
+      color: "positive"
+    });
+  } catch (error) {
+    Notify.create({
+      message: `Neu generieren fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
+};
 
 const layout = computed(() => settings.layout);
 

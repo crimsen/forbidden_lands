@@ -361,7 +361,8 @@ pub async fn remember_character(
     meta_set(db, "current_character_id", character_id).await
 }
 
-async fn meta_set(
+/// Setzt einen meta-Wert (überschreibt einen vorhandenen).
+pub async fn meta_set(
     db: &DatabaseConnection,
     key: &str,
     value: &str,

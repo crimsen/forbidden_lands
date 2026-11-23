@@ -528,6 +528,14 @@ export const useBridgeStore = defineStore("bridge", () => {
     }
   };
 
+  /** Erzeugt einen neuen Kopplungscode (trennt die Extension). */
+  const regenerate = async (): Promise<string> => {
+    if (!deps) return "";
+    const token = await deps.bridge.regenerateToken();
+    pairingCode.value = token;
+    return token;
+  };
+
   return {
     connected,
     last,
@@ -536,6 +544,7 @@ export const useBridgeStore = defineStore("bridge", () => {
     lastEvaluation,
     target,
     init,
+    regenerate,
     roll
   };
 });

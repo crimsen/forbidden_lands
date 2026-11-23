@@ -49,20 +49,29 @@ const ALLOWED_INBOUND: &[&str] = &[
 /// Ein Client gleichzeitig; eine zweite Verbindung übernimmt.
 pub struct Bridge {
     sender: Mutex<Option<(u64, mpsc::UnboundedSender<String>)>>,
-    /// Kopplungscode; wird beim ersten Start erzeugt (siehe `commands`/`lib`).
-    token: String,
+    /// Kopplungscode; wird beim ersten Start erzeugt (siehe `lib.rs`).
+    token: Mutex<String>,
 }
 
 impl Bridge {
     pub fn new(token: String) -> Self {
         Self {
             sender: Mutex::new(None),
-            token,
+            token: Mutex::new(token),
         }
     }
 
-    fn token(&self) -> &str {
-        &self.token
+    fn token(&self) -> String {
+        self.token.lock().expect("Bridge-Mutex").clone()
+    }
+
+    fn set_token(&self, token: String) {
+        *self.token.lock().expect("Bridge-Mutex") = token;
+    }
+
+    /// Trennt den aktuellen Client (der Sender-Kanal schließt den Socket).
+    fn disconnect(&self) {
+        *self.sender.lock().expect("Bridge-Mutex") = None;
     }
 
     fn set(&self, entry: Option<(u64, mpsc::UnboundedSender<String>)>) {
@@ -150,7 +159,7 @@ async fn handle<R: tauri::Runtime>(
         .await
         .map_err(|_| "Handshake-Timeout")?
         .ok_or("Verbindung ohne Handshake geschlossen")??;
-    let expected = app.state::<Bridge>().token().to_string();
+    let expected = app.state::<Bridge>().token();
     if hello_token(&hello.to_string()).as_deref() != Some(expected.as_str()) {
         socket.close(None).await?;
         return Err("Handshake ohne gültigen Kopplungscode".into());
@@ -233,7 +242,21 @@ pub fn bridge_status(state: State<'_, Bridge>) -> bool {
 /// Kopplungscode für die Extension (Anzeige in den Einstellungen).
 #[tauri::command]
 pub fn bridge_token(state: State<'_, Bridge>) -> String {
-    state.token().to_string()
+    state.token()
+}
+
+/// Erzeugt einen neuen Kopplungscode und trennt die aktuelle Verbindung.
+#[tauri::command]
+pub async fn bridge_regenerate_token(
+    db: State<'_, crate::db::Db>,
+    state: State<'_, Bridge>,
+) -> Result<String, String> {
+    let token = uuid::Uuid::new_v4().to_string();
+    crate::db::meta_set(&db.db, "bridge_token", &token).await?;
+    state.set_token(token.clone());
+    state.disconnect();
+    log::info!("Bridge: neuer Kopplungscode erzeugt");
+    Ok(token)
 }
 
 /// Schickt eine beliebige Nachricht an die Extension (Frontend ist vertrauenswürdig).
