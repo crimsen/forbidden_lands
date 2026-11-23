@@ -86,6 +86,93 @@
     </q-card>
 
     <q-card class="q-mt-md">
+      <div class="row items-center q-py-sm q-px-md">
+        <div class="col">
+          <div class="text-subtitle1">Cloud-Sync</div>
+          <div class="text-caption text-grey-6">
+            {{
+              syncConfigured
+                ? `Server: ${syncConfiguredUrl}`
+                : "Nicht eingerichtet"
+            }}
+          </div>
+        </div>
+        <q-btn
+          color="primary"
+          icon="mdi-cloud-sync"
+          label="Jetzt synchronisieren"
+          :disable="!syncConfigured || syncBusy"
+          :loading="syncBusy"
+          @click="runSync"
+        />
+      </div>
+
+      <div class="row q-col-gutter-sm q-px-md">
+        <q-input
+          v-model="syncUrl"
+          class="col-12 col-sm-6"
+          dense
+          outlined
+          label="Serveradresse"
+          placeholder="https://server.example"
+        />
+        <q-input
+          v-model="syncSecret"
+          class="col-12 col-sm-6"
+          dense
+          outlined
+          type="password"
+          label="Secret"
+        />
+      </div>
+      <div class="q-px-md q-py-sm">
+        <q-btn
+          flat
+          color="primary"
+          icon="mdi-content-save"
+          label="Speichern"
+          @click="saveSync"
+        />
+      </div>
+
+      <div v-if="syncError" class="q-px-md q-pb-sm text-caption text-negative">
+        {{ syncError }}
+      </div>
+      <div
+        v-if="syncPulled || syncPushed"
+        class="q-px-md q-pb-sm text-caption text-grey-7"
+      >
+        {{ syncPulled }} geladen, {{ syncPushed }}
+        hochgeladen
+      </div>
+
+      <div v-if="syncConflicts.length" class="q-px-md q-pb-md">
+        <div class="text-subtitle2 q-mb-sm">Konflikte</div>
+        <div
+          v-for="conflict in syncConflicts"
+          :key="conflict.characterId"
+          class="row items-center q-gutter-sm q-mb-xs"
+        >
+          <div class="col">{{ conflict.name || conflict.characterId }}</div>
+          <q-btn
+            dense
+            outline
+            color="primary"
+            label="Lokal behalten"
+            @click="resolveConflict(conflict.characterId, 'local')"
+          />
+          <q-btn
+            dense
+            outline
+            color="primary"
+            label="Server übernehmen"
+            @click="resolveConflict(conflict.characterId, 'remote')"
+          />
+        </div>
+      </div>
+    </q-card>
+
+    <q-card class="q-mt-md">
       <div v-for="(entry, index) in layout" :key="entry.id">
         <q-separator v-if="index > 0" />
         <div
@@ -170,7 +257,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { storeToRefs } from "pinia";
 import { Notify } from "quasar";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { findPanel, MAX_SPAN, MIN_SPAN } from "@/model/layout";
@@ -179,14 +267,48 @@ import {
   parseLayoutFile,
   serializeLayoutFile
 } from "@/model/backup";
+import type { SyncDecision } from "@/model/sync";
 import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import { useSettingsStore } from "@/stores/settings";
 import { useBridgeStore } from "@/stores/bridge";
+import { useSyncStore } from "@/stores/sync";
 
 const settings = useSettingsStore();
 const bridge = useBridgeStore();
+const syncStore = useSyncStore();
+const {
+  configured: syncConfigured,
+  url: syncConfiguredUrl,
+  busy: syncBusy,
+  error: syncError,
+  conflicts: syncConflicts,
+  lastPulled: syncPulled,
+  lastPushed: syncPushed
+} = storeToRefs(syncStore);
 const dragIndex = ref<number | null>(null);
 const confirmingToken = ref(false);
+const syncUrl = ref("");
+const syncSecret = ref("");
+
+watch(syncConfiguredUrl, value => (syncUrl.value = value), { immediate: true });
+
+const saveSync = async () => {
+  try {
+    await syncStore.configure(syncUrl.value, syncSecret.value);
+    syncSecret.value = "";
+    Notify.create({ message: "Cloud-Sync gespeichert", color: "positive" });
+  } catch (error) {
+    Notify.create({
+      message: `Speichern fehlgeschlagen: ${String(error)}`,
+      color: "negative"
+    });
+  }
+};
+
+const runSync = () => void syncStore.now();
+
+const resolveConflict = (characterId: string, decision: SyncDecision) =>
+  void syncStore.resolve(characterId, decision);
 
 const testRoll = () => void bridge.roll("3d6", "Testwurf");
 
