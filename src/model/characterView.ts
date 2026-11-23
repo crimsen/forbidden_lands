@@ -80,6 +80,8 @@ export interface CharacterView {
     talentOptions: { name: string; label: string; die: number }[];
     /** Bonus der Traglast durch das Talent Packesel. */
     packeselBonus: number;
+    /** Traglast je Reittier (Last und Kapazität). */
+    mountLoads: { id: string; load: number; capacity: number }[];
   };
   rolls: RollButton[];
 }
@@ -269,6 +271,11 @@ export const buildCharacterView = (
     const die = talent ? talentArtifactDice(talent, row.level)[0] : undefined;
     return die ? [{ name: row.name, label: `${row.name} (W${die})`, die }] : [];
   });
+  const mountLoads = state.mounts.map(mount => ({
+    id: mount.id,
+    load: gearSetLoad(mount.gear),
+    capacity: carryCapacity(mount.strength.value)
+  }));
   return {
     state,
     derived: {
@@ -288,7 +295,8 @@ export const buildCharacterView = (
         state.talents.find(row => row.name === "Packesel")?.level ?? 0
       ),
       weaponOptions,
-      talentOptions
+      talentOptions,
+      mountLoads
     },
     rolls: buildRolls(state, catalog)
   };

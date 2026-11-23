@@ -61,7 +61,38 @@ const state = (): CharacterState => ({
     ],
     items: []
   },
-  mounts: [],
+  mounts: [
+    {
+      id: "m1",
+      name: "Bella",
+      animalName: "Pferd",
+      strength: { value: 2, health: 0 },
+      agility: { value: 1, health: 0 },
+      movement: 2,
+      skills: "",
+      attack: "",
+      damage: "",
+      dead: false,
+      gear: {
+        weapons: [],
+        armor: [],
+        consumables: [],
+        items: [
+          {
+            id: "i1",
+            equipped: true,
+            data: {
+              name: "Seil",
+              weight: "Normal",
+              quantity: 1,
+              price: "",
+              description: ""
+            }
+          }
+        ]
+      }
+    }
+  ],
   willpower: 0,
   reputation: 0,
   spellbook: [],
@@ -105,5 +136,13 @@ describe("buildCharacterView", () => {
     ]);
     const free = view.rolls.find(roll => roll.group === "free");
     expect(free?.params.kind).toBe("check");
+  });
+
+  it("liefert die Traglast je Reittier", () => {
+    const view = buildCharacterView(state(), seedRuleset());
+    // Stärke 2 → Kapazität 4; ein Normal-Gegenstand → Last 1.
+    expect(view.derived.mountLoads).toEqual([
+      { id: "m1", load: 1, capacity: 4 }
+    ]);
   });
 });
