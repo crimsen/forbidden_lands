@@ -6,7 +6,12 @@ import { resourceRollNotation } from "./consumables";
 import { weaponBonusDice } from "./weapons";
 import { carryCapacity, packeselBonus } from "./load";
 import { gearSetLoad } from "./gear";
-import { kinTalentFor, learnableTalents } from "./talents";
+import {
+  kinTalentFor,
+  learnableTalents,
+  findTalent,
+  talentArtifactDice
+} from "./talents";
 import { DISCIPLINE_TALENT, availableSpells } from "./spells";
 
 /** Gruppen, in die die Extension die Wurf-Buttons einsortiert. */
@@ -16,7 +21,8 @@ export type RollGroup =
   | "weapon"
   | "armor"
   | "consumable"
-  | "event";
+  | "event"
+  | "free";
 
 /** Ein Artefaktwürfel-Typ mit Anzahl im Wurf-Dialog der Extension. */
 export interface ArtifactParam {
@@ -39,6 +45,8 @@ export type RollParams =
       weapon?: string;
       weaponDice?: number;
       artifacts: ArtifactParam[];
+      /** Freier Wurf: alle Zähler frei, beliebig oft würfelbar. */
+      free?: boolean;
     }
   | { kind: "armor"; armorIds: string[]; damage?: number }
   | { kind: "consumable"; refId: string }
@@ -65,6 +73,10 @@ export interface CharacterView {
     castableSpells: string[];
     /** Talente, die der Charakter laut Regelwerk lernen darf (Namen). */
     learnableTalents: string[];
+    /** Waffen des Charakters für die Waffenauswahl im Wurf-Dialog. */
+    weaponOptions: { id: string; name: string; label: string; dice: number }[];
+    /** Talente des Charakters, die Artefaktwürfel gewähren. */
+    talentOptions: { name: string; label: string; die: number }[];
   };
   rolls: RollButton[];
 }
@@ -210,6 +222,23 @@ const buildRolls = (state: CharacterState): RollButton[] => {
     params: { kind: "event" }
   });
 
+  rolls.push({
+    id: "free",
+    group: "free",
+    label: "Freier Wurf",
+    notation: "",
+    params: {
+      kind: "check",
+      free: true,
+      label: "",
+      attribute: Object.keys(state.attributes)[0] ?? "Stärke",
+      attributeDice: 0,
+      skillDice: 0,
+      weaponDice: 0,
+      artifacts: []
+    }
+  });
+
   return rolls;
 };
 
@@ -222,6 +251,17 @@ export const buildCharacterView = (
   const load = gearSetLoad(state.characterGear);
 
   const ranks = magicRanks(state);
+  const weaponOptions = state.characterGear.weapons.map(entry => ({
+    id: entry.id,
+    name: entry.data.name,
+    label: `${entry.data.name} (${entry.data.bonus})`,
+    dice: weaponBonusDice(entry.data.bonus)
+  }));
+  const talentOptions = state.talents.flatMap(row => {
+    const talent = findTalent(catalog.talents, row.name);
+    const die = talent ? talentArtifactDice(talent, row.level)[0] : undefined;
+    return die ? [{ name: row.name, label: `${row.name} (W${die})`, die }] : [];
+  });
   return {
     state,
     derived: {
@@ -237,7 +277,9 @@ export const buildCharacterView = (
         catalog.talents,
         state.profession,
         state.advancedMode
-      ).map(talent => talent.name)
+      ).map(talent => talent.name),
+      weaponOptions,
+      talentOptions
     },
     rolls: buildRolls(state)
   };
