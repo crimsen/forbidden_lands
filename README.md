@@ -231,3 +231,7 @@ voraussetzt.
 - `game_logic/` — Regelquellen (gitignored)
 
 Mehr Kontext für die Entwicklung: siehe `AGENTS.md`.
+
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE). © 2026 crimsen.
