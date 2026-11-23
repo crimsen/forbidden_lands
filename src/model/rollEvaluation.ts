@@ -1,13 +1,23 @@
-import type { DiceGroup, DiceResult } from "./bridge";
+import type { DiceResult } from "./bridge";
 import {
   attributeFailures,
   countSuccesses,
   diceLabel,
   groupBanes,
+  groupSuccesses,
+  isArtifactGroup,
   tableRollValue
 } from "./roll";
 import { damageAfterArmor, type ArmorItem } from "./armor";
 import { applyConsumableUse, type ResourceDie } from "./consumables";
+
+/** Eine Würfelgruppe, wie die Extension sie anzeigt (ohne Regeln dort). */
+export interface CheckGroup {
+  description: string;
+  dice: number[];
+  successes: number;
+  artifact: boolean;
+}
 
 /** Auswertung einer Probe (Erfolge, Attribut-1en, Strapazieren). */
 export interface CheckEvaluation {
@@ -15,7 +25,7 @@ export interface CheckEvaluation {
   label: string;
   successes: number;
   failures: number;
-  groups: DiceGroup[];
+  groups: CheckGroup[];
   canPush: boolean;
   pushLabel: string;
   pushCount: number;
@@ -69,7 +79,12 @@ export const evaluateCheck = (
   label: options.label,
   successes: countSuccesses(result.groups),
   failures: attributeFailures(result.groups, options.attribute),
-  groups: result.groups,
+  groups: result.groups.map(group => ({
+    description: group.description ?? "Würfel",
+    dice: group.dice.map(die => die.value),
+    successes: groupSuccesses(group),
+    artifact: isArtifactGroup(group)
+  })),
   canPush: options.canPush,
   pushLabel: options.pushLabel,
   pushCount: options.pushCount
