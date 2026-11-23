@@ -77,17 +77,7 @@
 
     <q-card flat>
       <q-card-section class="q-py-xs">
-        <div
-          v-for="level in talent.levels"
-          :key="level.level"
-          :class="level.level <= row.level ? 'text-body2' : 'text-grey-5'"
-        >
-          <span class="text-weight-medium">Stufe {{ level.level }}:</span>
-          {{ level.effect }}
-          <span v-if="level.level > row.level" class="text-italic">
-            (noch nicht erlernt)
-          </span>
-        </div>
+        <TalentDescription :talent="talent" :current-level="row.level" />
       </q-card-section>
     </q-card>
   </q-expansion-item>
@@ -96,6 +86,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { talentRaiseTotal } from "@/model/talents";
+import TalentDescription from "./TalentDescription.vue";
 import { useCharacterStore } from "@/stores/character";
 import { useCatalogStore } from "@/stores/catalog";
 

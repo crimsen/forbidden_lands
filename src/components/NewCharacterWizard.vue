@@ -206,17 +206,28 @@
         <q-step :name="5" title="Talente" :done="step > 5">
           <RuleNote :rules="STEP_RULES.Talente" />
           <div class="text-caption text-grey-6">Volkstalent (automatisch)</div>
-          <div class="text-body2 q-mb-md">{{ kinTalentName || "–" }}</div>
+          <q-expansion-item v-if="kinTalent" dense class="q-mb-md">
+            <template #header>
+              <q-item-section>
+                <div class="text-body2">{{ kinTalent.name }}</div>
+              </q-item-section>
+            </template>
+            <q-card flat>
+              <q-card-section class="q-py-xs">
+                <TalentDescription :talent="kinTalent" />
+              </q-card-section>
+            </q-card>
+          </q-expansion-item>
+          <div v-else class="text-body2 q-mb-md">–</div>
 
-          <div class="text-caption text-grey-6">Berufstalent</div>
-          <div class="row items-center no-wrap q-mb-md">
-            <q-select
-              v-model="draft.professionTalent"
-              :options="professionTalentOptions"
+          <div class="row items-center">
+            <div class="col text-caption text-grey-6">Berufstalent</div>
+            <q-btn
               dense
-              outlined
-              options-dense
-              class="col"
+              flat
+              size="sm"
+              :label="draft.professionTalent ? 'Anderes wählen' : 'Wählen'"
+              @click="professionTalentDialog = true"
             />
             <q-btn-toggle
               v-model="draft.professionTalentLevel"
@@ -230,6 +241,24 @@
                 { label: '2', value: 2 }
               ]"
             />
+          </div>
+          <q-expansion-item v-if="professionTalent" dense class="q-mb-md">
+            <template #header>
+              <q-item-section>
+                <div class="text-body2">{{ professionTalent.name }}</div>
+              </q-item-section>
+            </template>
+            <q-card flat>
+              <q-card-section class="q-py-xs">
+                <TalentDescription
+                  :talent="professionTalent"
+                  :current-level="draft.professionTalentLevel"
+                />
+              </q-card-section>
+            </q-card>
+          </q-expansion-item>
+          <div v-else class="text-caption text-grey-6 q-mb-md">
+            Noch kein Berufstalent gewählt.
           </div>
 
           <div class="row items-center">
@@ -245,43 +274,58 @@
               {{ generalUsed }} / {{ generalPoints }}
             </div>
           </div>
-          <div
-            v-for="(choice, index) in draft.generalTalents"
-            :key="choice.name"
-            class="row items-center q-pa-xs"
-          >
-            <div class="col">{{ choice.name }}</div>
-            <div class="col-auto row items-center no-wrap">
-              <q-btn-toggle
-                v-model="choice.level"
-                dense
-                unelevated
-                size="sm"
-                :options="[
-                  { label: '1', value: 1 },
-                  { label: '2', value: 2 }
-                ]"
-              />
-              <q-btn
-                dense
-                flat
-                round
-                size="sm"
-                icon="mdi-delete"
-                color="negative"
-                @click="draft.generalTalents.splice(index, 1)"
-              />
-            </div>
-          </div>
-          <q-select
-            :model-value="null"
-            :options="generalTalentOptions"
-            label="Allgemeines Talent hinzufügen"
+          <q-expansion-item
+            v-for="row in generalTalentRows"
+            :key="row.choice.name"
             dense
-            outlined
-            options-dense
+            class="q-mb-xs"
+          >
+            <template #header>
+              <q-item-section>
+                <div class="row items-center no-wrap full-width">
+                  <div class="col text-body2">{{ row.choice.name }}</div>
+                  <div class="col-auto row items-center no-wrap" @click.stop>
+                    <q-btn-toggle
+                      v-model="row.choice.level"
+                      dense
+                      unelevated
+                      size="sm"
+                      :options="[
+                        { label: '1', value: 1 },
+                        { label: '2', value: 2 }
+                      ]"
+                    />
+                    <q-btn
+                      dense
+                      flat
+                      round
+                      size="sm"
+                      icon="mdi-delete"
+                      color="negative"
+                      @click.stop="removeGeneralTalent(row.choice.name)"
+                    />
+                  </div>
+                </div>
+              </q-item-section>
+            </template>
+            <q-card flat>
+              <q-card-section class="q-py-xs">
+                <TalentDescription
+                  :talent="row.talent"
+                  :current-level="row.choice.level"
+                />
+              </q-card-section>
+            </q-card>
+          </q-expansion-item>
+          <q-btn
+            dense
+            outline
+            color="primary"
+            icon="mdi-plus"
+            label="Talent hinzufügen"
+            :disable="!generalTalentOptions.length"
             class="q-mt-sm"
-            @update:model-value="addGeneralTalent"
+            @click="generalTalentDialog = true"
           />
         </q-step>
 
@@ -374,6 +418,42 @@
         />
       </q-card-actions>
     </q-card>
+
+    <q-dialog v-model="professionTalentDialog">
+      <q-card style="min-width: 320px; max-width: 90vw">
+        <q-card-section class="text-subtitle1"
+          >Berufstalent wählen</q-card-section
+        >
+        <div class="q-px-md">
+          <TalentPicker
+            :talents="professionTalents"
+            action-label="Wählen"
+            @select="chooseProfessionTalent"
+          />
+        </div>
+        <q-card-actions align="right">
+          <q-btn flat label="Schließen" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="generalTalentDialog">
+      <q-card style="min-width: 320px; max-width: 90vw">
+        <q-card-section class="text-subtitle1"
+          >Allgemeines Talent hinzufügen</q-card-section
+        >
+        <div class="q-px-md">
+          <TalentPicker
+            :talents="generalTalentOptions"
+            action-label="Hinzufügen"
+            @select="addGeneralTalent"
+          />
+        </div>
+        <q-card-actions align="right">
+          <q-btn flat label="Schließen" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
@@ -403,6 +483,8 @@ import {
 import type { ResourceDie } from "@/model/consumables";
 import EquipmentStep from "./EquipmentStep.vue";
 import RuleNote from "./RuleNote.vue";
+import TalentDescription from "./TalentDescription.vue";
+import TalentPicker from "./TalentPicker.vue";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharactersStore } from "@/stores/characters";
 
@@ -461,19 +543,22 @@ const skillsOf = (attribute: string) =>
 const isProfessionSkill = (skill: string) =>
   professionSkills(draft.profession).includes(skill);
 
-const kinTalentName = computed(
-  () => catalog.kinTalentFor(draft.kin)?.name ?? ""
+const kinTalent = computed(() => catalog.kinTalentFor(draft.kin));
+
+const professionTalents = computed(() =>
+  catalog.talents.filter(
+    talent =>
+      talent.category === "profession" &&
+      talent.requirement === draft.profession
+  )
 );
 
-const professionTalentOptions = computed(() =>
-  catalog.talents
-    .filter(
-      talent =>
-        talent.category === "profession" &&
-        talent.requirement === draft.profession
-    )
-    .map(talent => talent.name)
+const professionTalent = computed(() =>
+  catalog.findTalent(draft.professionTalent)
 );
+
+const professionTalentDialog = ref(false);
+const generalTalentDialog = ref(false);
 
 const generalTalentOptions = computed(() =>
   catalog.talents
@@ -482,13 +567,32 @@ const generalTalentOptions = computed(() =>
       talent =>
         !draft.generalTalents.some(choice => choice.name === talent.name)
     )
-    .map(talent => talent.name)
 );
 
-const addGeneralTalent = (name: string | null) => {
+/** Gewählte allgemeine Talente samt Stammdaten — für die Beschreibung. */
+const generalTalentRows = computed(() =>
+  draft.generalTalents.flatMap(choice => {
+    const talent = catalog.findTalent(choice.name);
+    return talent ? [{ choice, talent }] : [];
+  })
+);
+
+const addGeneralTalent = (name: string) => {
   if (!name || draft.generalTalents.some(choice => choice.name === name))
     return;
   draft.generalTalents.push({ name, level: 1 });
+  generalTalentDialog.value = false;
+};
+
+const removeGeneralTalent = (name: string) => {
+  const index = draft.generalTalents.findIndex(choice => choice.name === name);
+  if (index >= 0) draft.generalTalents.splice(index, 1);
+};
+
+const chooseProfessionTalent = (name: string) => {
+  draft.professionTalent = name;
+  draft.professionTalentLevel = 1;
+  professionTalentDialog.value = false;
 };
 
 const adjustAttribute = (attribute: string, delta: number) => {
