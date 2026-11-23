@@ -13,6 +13,7 @@
 //!   ext → app  {"v":1,"type":"character-action","action":"…","args":{…}}
 //!   ext → app  {"v":1,"type":"roll-request","requestId":"…","kind":"…","params":{…}}
 //!   ext → app  {"v":1,"type":"roll-push","requestId":"…"}
+//!   ext → app  {"v":1,"type":"roll-apply","requestId":"…","apply":"…","payload":{…}}
 //!   app → ext  {"v":1,"type":"roll-evaluation","requestId":"…","evaluation":{…}}
 //!
 //! Der Client ist nicht vertrauenswürdig: eingehend wird nur diese Allowlist
@@ -36,8 +37,14 @@ pub const BRIDGE_PORT: u16 = 47_823;
 const MAX_MESSAGE_BYTES: usize = 256 * 1024;
 
 /// Nachrichtentypen, die der Client senden darf. Alles andere wird verworfen.
-const ALLOWED_INBOUND: &[&str] =
-    &["roll-result", "roll-error", "roll-request", "roll-push", "character-action"];
+const ALLOWED_INBOUND: &[&str] = &[
+    "roll-result",
+    "roll-error",
+    "roll-request",
+    "roll-push",
+    "roll-apply",
+    "character-action",
+];
 
 /// Ein Client gleichzeitig; eine zweite Verbindung übernimmt.
 pub struct Bridge {

@@ -52,6 +52,8 @@ interface RollContext {
   attributeDice: number;
   pushCount: number;
   lastFailures: number;
+  appliedFailures: number;
+  lastEvaluation?: RollEvaluation;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -221,7 +223,8 @@ export const useBridgeStore = defineStore("bridge", () => {
       target: rollTarget,
       attributeDice,
       pushCount: 0,
-      lastFailures: 0
+      lastFailures: 0,
+      appliedFailures: 0
     };
     try {
       const id = await deps.bridge.roll(notation, label, rollTarget);
@@ -232,17 +235,9 @@ export const useBridgeStore = defineStore("bridge", () => {
     }
   };
 
-  /** Wendet eine Auswertung auf den Charakter an. */
+  /** Nur Verbrauchsgüter werden sofort angewendet (wie in der App). */
   const applyEvaluation = (evaluation: RollEvaluation) => {
-    if (evaluation.kind === "armor") {
-      for (const row of evaluation.degraded) {
-        character.degradeArmor(row.id, row.amount);
-      }
-      const strength = character.attributes["Stärke"];
-      if (strength && evaluation.damage > 0) {
-        applyAttributeDamage(strength, evaluation.damage);
-      }
-    } else if (evaluation.kind === "consumable") {
+    if (evaluation.kind === "consumable") {
       character.useConsumableRoll(evaluation.refId, evaluation.value);
     }
   };
@@ -284,6 +279,7 @@ export const useBridgeStore = defineStore("bridge", () => {
           str(context.params.label) ||
           (context.params.free === true ? "Freier Wurf" : "Wurf"),
         attribute: str(context.params.attribute) || "Attribut",
+        appliedFailures: context.appliedFailures,
         canPush,
         pushLabel:
           context.pushCount === 0
@@ -318,6 +314,7 @@ export const useBridgeStore = defineStore("bridge", () => {
       evaluation = evaluateEvent(diceResult);
     }
 
+    context.lastEvaluation = evaluation;
     applyEvaluation(evaluation);
     lastEvaluation.value = evaluation;
     Notify.create({ message: evaluationText(evaluation), color: "primary" });
@@ -334,6 +331,7 @@ export const useBridgeStore = defineStore("bridge", () => {
     if (context.pushCount > 0) character.spendWillpower(1);
     if (context.pushCount === 0) {
       const failures = context.lastFailures;
+      context.appliedFailures = failures;
       if (failures > 0) {
         const attribute = character.attributes[str(context.params.attribute)];
         if (attribute) applyAttributeDamage(attribute, failures);
@@ -343,11 +341,16 @@ export const useBridgeStore = defineStore("bridge", () => {
     }
     context.pushCount += 1;
 
+    const skillDice = num(context.params.skillDice);
     const notation = rollNotation({
       attributeDice: context.attributeDice,
       attribute: str(context.params.attribute) || "Attribut",
-      skillDice: num(context.params.skillDice),
-      skill: optionalStr(context.params.skill),
+      skillDice,
+      skill:
+        optionalStr(context.params.skill) ??
+        (context.params.free === true && skillDice > 0
+          ? "Fertigkeit"
+          : undefined),
       weaponDice: num(context.params.weaponDice),
       weapon: optionalStr(context.params.weapon),
       artifacts: artifactParams(context.params.artifacts)
@@ -362,6 +365,36 @@ export const useBridgeStore = defineStore("bridge", () => {
       byRollId.set(id, context);
     } catch (cause) {
       sendEvaluation(requestId, null, String(cause));
+    }
+  };
+
+  /** Bestätigte Rüstungsfolgen der Extension anwenden (wie die App). */
+  const applyRoll = (message: BridgeMessage) => {
+    const context = byRequestId.get(str(message.requestId));
+    if (!context || context.kind !== "armor") return;
+    const payload = isRecord(message.payload) ? message.payload : {};
+    const apply = str(message.apply);
+
+    if (apply === "armor-damage") {
+      const evaluation = context.lastEvaluation;
+      const strength = character.attributes["Stärke"];
+      if (evaluation?.kind === "armor" && strength && evaluation.damage > 0) {
+        applyAttributeDamage(strength, evaluation.damage);
+      }
+    } else if (apply === "armor-degradation") {
+      const rows = Array.isArray(payload.rows) ? payload.rows : [];
+      for (const row of rows) {
+        if (!isRecord(row)) continue;
+        const id = str(row.id);
+        const value = Math.max(0, Math.trunc(num(row.value)));
+        if (id && value > 0) character.degradeArmor(id, value);
+      }
+    } else if (apply === "armor-destroy" && payload.remove === true) {
+      const ids = Array.isArray(payload.ids) ? payload.ids.map(String) : [];
+      for (const id of ids) {
+        const entry = character.characterGear.armor.find(row => row.id === id);
+        if (entry) character.clearArmor(entry.data.part);
+      }
     }
   };
 
@@ -397,6 +430,10 @@ export const useBridgeStore = defineStore("bridge", () => {
           }
           if (message.type === "roll-push") {
             void pushRoll(message);
+            return;
+          }
+          if (message.type === "roll-apply") {
+            applyRoll(message);
             return;
           }
           const context = message.id ? byRollId.get(message.id) : undefined;

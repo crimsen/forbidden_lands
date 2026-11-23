@@ -31,6 +31,7 @@ describe("evaluateCheck", () => {
       {
         label: "Nahkampf (Stärke)",
         attribute: "Stärke",
+        appliedFailures: 0,
         canPush: true,
         pushLabel: "Strapazieren",
         pushCount: 0
@@ -64,7 +65,9 @@ describe("evaluateArmor", () => {
     );
     expect(evaluation.absorbed).toBe(1);
     expect(evaluation.damage).toBe(4);
-    expect(evaluation.degraded).toEqual([{ id: "a1", amount: 2 }]);
+    expect(evaluation.degradation).toEqual([
+      { id: "a1", name: "Lederrüstung", value: 2, max: 2 }
+    ]);
     expect(evaluation.destroyed).toEqual(["a1"]);
   });
 
@@ -88,7 +91,10 @@ describe("evaluateArmor", () => {
       1
     );
     expect(evaluation.damage).toBe(0);
-    expect(evaluation.degraded).toEqual([]);
+    expect(evaluation.degradation).toEqual([
+      { id: "a1", name: "Lederrüstung", value: 0, max: 2 }
+    ]);
+    expect(evaluation.destroyed).toEqual([]);
   });
 });
 

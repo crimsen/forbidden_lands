@@ -25,10 +25,20 @@ export interface CheckEvaluation {
   label: string;
   successes: number;
   failures: number;
+  /** Bereits angerechnete 1en aus einem früheren Strapazieren. */
+  appliedFailures: number;
   groups: CheckGroup[];
   canPush: boolean;
   pushLabel: string;
   pushCount: number;
+}
+
+/** Eine Abnutzungszeile des Rüstungswurfs (Wert und Obergrenze). */
+export interface DegradationRow {
+  id: string;
+  name: string;
+  value: number;
+  max: number;
 }
 
 /** Auswertung eines Rüstungswurfs (Abnutzung, durchkommender Schaden). */
@@ -38,7 +48,7 @@ export interface ArmorEvaluation {
   absorbed: number;
   /** Schaden nach Rüstung (auf Stärke). */
   damage: number;
-  degraded: { id: string; amount: number }[];
+  degradation: DegradationRow[];
   destroyed: string[];
 }
 
@@ -70,6 +80,7 @@ export const evaluateCheck = (
   options: {
     label: string;
     attribute: string;
+    appliedFailures: number;
     canPush: boolean;
     pushLabel: string;
     pushCount: number;
@@ -79,6 +90,7 @@ export const evaluateCheck = (
   label: options.label,
   successes: countSuccesses(result.groups),
   failures: attributeFailures(result.groups, options.attribute),
+  appliedFailures: options.appliedFailures,
   groups: result.groups.map(group => ({
     description: group.description ?? "Würfel",
     dice: group.dice.map(die => die.value),
@@ -98,22 +110,27 @@ export const evaluateArmor = (
 ): ArmorEvaluation => {
   const absorbed = countSuccesses(result.groups);
   const effective = damageAfterArmor(damage, absorbed);
-  const degraded: { id: string; amount: number }[] = [];
-  const destroyed: string[] = [];
-  if (effective > 0) {
-    for (const entry of entries) {
-      const banes = groupBanes(result.groups, diceLabel(entry.armor.name));
-      const amount = Math.min(banes, entry.armor.rating);
-      if (amount > 0) degraded.push({ id: entry.id, amount });
-      if (entry.armor.rating - amount <= 0) destroyed.push(entry.id);
-    }
-  }
+  const degradation: DegradationRow[] = entries.map(entry => {
+    const banes =
+      effective > 0
+        ? groupBanes(result.groups, diceLabel(entry.armor.name))
+        : 0;
+    return {
+      id: entry.id,
+      name: entry.armor.name,
+      value: Math.min(banes, entry.armor.rating),
+      max: entry.armor.rating
+    };
+  });
+  const destroyed = degradation
+    .filter(row => row.max > 0 && row.max - row.value <= 0)
+    .map(row => row.id);
   return {
     kind: "armor",
     label: "Rüstungswurf",
     absorbed,
     damage: effective,
-    degraded,
+    degradation,
     destroyed
   };
 };

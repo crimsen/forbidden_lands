@@ -2,6 +2,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BridgeMessage, BridgeRepository } from "@/model/bridge";
 import { useBridgeStore } from "./bridge";
+import { useCharacterStore } from "./character";
+
+// `Notify.create` aus dem Store braucht kein echtes Quasar-Plugin im Test.
+vi.mock("quasar", () => ({ Notify: { create: () => {} } }));
 
 interface SentRoll {
   notation: string;
@@ -113,5 +117,52 @@ describe("bridge store", () => {
 
     await expect(result).resolves.toBeNull();
     expect(store.error).toBe("Die Extension hat nicht geantwortet.");
+  });
+
+  it("verrechnet Strapazieren: Attributschaden und Willenskraft", async () => {
+    const { bridge } = await setup();
+    const character = useCharacterStore();
+    character.attributes["Stärke"] = { value: 3, health: 0 };
+
+    bridge.emit({
+      type: "roll-request",
+      requestId: "r1",
+      kind: "check",
+      params: {
+        label: "Probe",
+        attribute: "Stärke",
+        attributeDice: 3,
+        artifacts: []
+      },
+      target: "everyone"
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(bridge.sent).toHaveLength(1);
+
+    // Zwei 1en auf Stärke.
+    bridge.emit({
+      type: "roll-result",
+      id: "roll-1",
+      result: {
+        result: {
+          totalValue: 0,
+          rollSummary: "",
+          groups: [
+            {
+              description: "Stärke",
+              dice: [{ value: 1 }, { value: 1 }, { value: 2 }],
+              total: 4
+            }
+          ]
+        }
+      }
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    bridge.emit({ type: "roll-push", requestId: "r1" });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(character.attributes["Stärke"]?.health).toBe(2);
+    expect(character.willpower).toBe(2);
   });
 });
