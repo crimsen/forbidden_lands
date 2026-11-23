@@ -249,7 +249,10 @@ export const applyCharacterAction = (
 
     case "item.add": {
       if (!isRecord(args.item)) return false;
-      store.addItem(args.item as unknown as GearItem);
+      const item = args.item as unknown as GearItem;
+      const carrier = str(args.carrier) || "character";
+      if (carrier === "character") store.addItem(item);
+      else store.addItemToCarrier(item, carrier);
       return true;
     }
 

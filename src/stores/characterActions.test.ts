@@ -76,4 +76,22 @@ describe("applyCharacterAction", () => {
     applyCharacterAction(store, "state.toggle", { id: "hungrig" });
     expect(store.activeStates).not.toContain("hungrig");
   });
+
+  it("legt Gegenstände beim Charakter oder einem Reittier ab", () => {
+    const store = setup();
+    store.addMount();
+    const mount = store.mounts[0];
+    expect(mount).toBeDefined();
+    const item = {
+      name: "Seil",
+      weight: "Normal" as const,
+      quantity: 1,
+      price: "",
+      description: ""
+    };
+    applyCharacterAction(store, "item.add", { item });
+    expect(store.characterGear.items).toHaveLength(1);
+    applyCharacterAction(store, "item.add", { item, carrier: mount?.id });
+    expect(mount?.gear.items).toHaveLength(1);
+  });
 });
