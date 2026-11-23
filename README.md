@@ -228,9 +228,6 @@ voraussetzt.
 - `src/stores/` — Pinia-Stores für Charakter, Katalog und Einstellungen
 - `src/infrastructure/` — Persistenz-Adapter (Tauri und Test-Memory)
 - `src-tauri/` — Rust-Backend, SQLite, Migrationen und Desktop-Konfiguration
-- `game_logic/` — Regelquellen (gitignored)
-
-Mehr Kontext für die Entwicklung: siehe `AGENTS.md`.
 
 ## Lizenz
 
