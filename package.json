@@ -1,6 +1,6 @@
 {
   "name": "forbidden-lands",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Digitaler Charakterbogen für Verbotene Lande",
   "keywords": [
@@ -12,8 +12,8 @@
     "vue",
     "vuejs"
   ],
-  "author": "Tim Gröger <tim@groeger-clan.de>",
   "license": "MIT",
+  "author": "Tim Gröger <tim@groeger-clan.de>",
   "type": "module",
   "scripts": {
     "lint": "oxfmt && oxlint --fix",
