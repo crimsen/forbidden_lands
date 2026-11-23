@@ -92,12 +92,22 @@ pub async fn load_character(
     db: &DatabaseConnection,
     character_id: &str,
 ) -> Result<Option<CharacterState>, String> {
-    let row = latest_revision(db, character_id).await?;
+    match load_character_payload(db, character_id).await? {
+        Some(payload) => serde_json::from_str(&payload)
+            .map(Some)
+            .map_err(|error| error.to_string()),
+        None => Ok(None),
+    }
+}
 
-    row.map(|model| {
-        serde_json::from_str(&model.payload).map_err(|error| error.to_string())
-    })
-    .transpose()
+/// Roher Zustand des neuesten Snapshots (ohne Neu-Serialisierung).
+///
+/// Für den Cloud-Sync: so bleiben unbekannte Felder erhalten.
+pub async fn load_character_payload(
+    db: &DatabaseConnection,
+    character_id: &str,
+) -> Result<Option<String>, String> {
+    Ok(latest_revision(db, character_id).await?.map(|model| model.payload))
 }
 
 pub async fn append_character_revision(
@@ -107,12 +117,32 @@ pub async fn append_character_revision(
     ruleset_revision_id: Option<&str>,
     state: &CharacterState,
 ) -> Result<(), String> {
+    let payload =
+        serde_json::to_string(state).map_err(|error| error.to_string())?;
+    append_character_payload(
+        db,
+        device_id,
+        character_id,
+        ruleset_revision_id,
+        &state.name,
+        &payload,
+    )
+    .await
+}
+
+/// Hängt eine Revision mit bereits serialisiertem Zustand an (Cloud-Sync).
+pub async fn append_character_payload(
+    db: &DatabaseConnection,
+    device_id: &str,
+    character_id: &str,
+    ruleset_revision_id: Option<&str>,
+    name: &str,
+    payload: &str,
+) -> Result<(), String> {
     let seq = latest_revision(db, character_id)
         .await?
         .map(|model| model.seq + 1)
         .unwrap_or(1);
-    let payload =
-        serde_json::to_string(state).map_err(|error| error.to_string())?;
 
     revision::ActiveModel {
         id: Set(uuid::Uuid::new_v4().to_string()),
@@ -121,13 +151,13 @@ pub async fn append_character_revision(
         device_id: Set(device_id.to_owned()),
         ruleset_revision_id: Set(ruleset_revision_id.map(str::to_owned)),
         created_at: Set(now_millis()),
-        payload: Set(payload),
+        payload: Set(payload.to_owned()),
     }
     .insert(db)
     .await
     .map_err(|error| error.to_string())?;
 
-    upsert_character(db, character_id, &state.name).await?;
+    upsert_character(db, character_id, name).await?;
     Ok(())
 }
 
@@ -378,6 +408,30 @@ pub async fn meta_set(
     .insert(db)
     .await
     .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+/// Liest einen meta-Wert oder `None`.
+pub async fn meta_get(
+    db: &DatabaseConnection,
+    key: &str,
+) -> Result<Option<String>, String> {
+    meta::Entity::find_by_id(key.to_owned())
+        .one(db)
+        .await
+        .map_err(|error| error.to_string())
+        .map(|row| row.map(|model| model.value))
+}
+
+/// Löscht einen meta-Wert (idempotent).
+pub async fn meta_delete(
+    db: &DatabaseConnection,
+    key: &str,
+) -> Result<(), String> {
+    meta::Entity::delete_by_id(key.to_owned())
+        .exec(db)
+        .await
+        .map_err(|error| error.to_string())?;
     Ok(())
 }
 

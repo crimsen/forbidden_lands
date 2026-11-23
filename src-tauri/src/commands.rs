@@ -84,7 +84,9 @@ pub async fn save_picture(
     character_id: String,
     data: Option<String>,
 ) -> Result<(), String> {
-    db::save_picture(&db.db, &character_id, data.as_deref()).await
+    db::save_picture(&db.db, &character_id, data.as_deref()).await?;
+    // Für den Cloud-Sync merken, dass das Bild lokal geändert wurde.
+    crate::sync::mark_picture_dirty(&db.db, &character_id).await
 }
 
 #[tauri::command]

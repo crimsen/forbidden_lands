@@ -4,6 +4,7 @@ pub mod db;
 pub mod entity;
 pub mod migration;
 pub mod model;
+pub mod sync;
 
 use std::path::PathBuf;
 
@@ -67,6 +68,10 @@ pub fn run() {
             bridge::bridge_regenerate_token,
             bridge::bridge_send,
             bridge::bridge_roll,
+            sync::sync_configure,
+            sync::sync_status,
+            sync::sync_now,
+            sync::sync_resolve,
             commands::write_text_file,
             commands::read_text_file
         ])
