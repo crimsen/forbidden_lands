@@ -39,6 +39,12 @@ export const ROLL_TARGETS: { value: RollTarget; label: string }[] = [
   { value: "gm_only", label: "Nur GM" }
 ];
 
+/** Ziel aus einer Bridge-Nachricht; Unbekanntes fällt auf "everyone" zurück. */
+export const rollTargetOf = (value: unknown): RollTarget =>
+  typeof value === "string" && ROLL_TARGETS.some(entry => entry.value === value)
+    ? (value as RollTarget)
+    : "everyone";
+
 /** Antwort der Extension: das komplette Dice+-Paket, Ergebnis unter `result`. */
 export interface DiceResponse {
   playerName?: string;

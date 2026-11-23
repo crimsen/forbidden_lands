@@ -88,8 +88,7 @@ describe("buildCharacterView", () => {
     expect(strength?.notation).toContain("2d6{A}#Stärke");
 
     const consumable = view.rolls.find(roll => roll.group === "consumable");
-    expect(consumable?.apply).toBe("consumable");
-    expect(consumable?.refId).toBe("c1");
+    expect(consumable?.params).toEqual({ kind: "consumable", refId: "c1" });
   });
 
   it("berechnet die Traglast aus Stärke und Talent", () => {

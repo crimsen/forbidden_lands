@@ -11,7 +11,9 @@
 //!   app → ext  {"v":1,"type":"character","view":{…}}
 //!   app → ext  {"v":1,"type":"character-clear"}
 //!   ext → app  {"v":1,"type":"character-action","action":"…","args":{…}}
-//!   ext → app  {"v":1,"type":"character-roll-result","kind":"…","id":"…","value":…}
+//!   ext → app  {"v":1,"type":"roll-request","requestId":"…","kind":"…","params":{…}}
+//!   ext → app  {"v":1,"type":"roll-push","requestId":"…"}
+//!   app → ext  {"v":1,"type":"roll-evaluation","requestId":"…","evaluation":{…}}
 //!
 //! Der Client ist nicht vertrauenswürdig: eingehend wird nur diese Allowlist
 //! durchgereicht, und die Frontend-Seite mappt sie auf feste Store-Aktionen.
@@ -35,7 +37,7 @@ const MAX_MESSAGE_BYTES: usize = 256 * 1024;
 
 /// Nachrichtentypen, die der Client senden darf. Alles andere wird verworfen.
 const ALLOWED_INBOUND: &[&str] =
-    &["roll-result", "roll-error", "character-action", "character-roll-result"];
+    &["roll-result", "roll-error", "roll-request", "roll-push", "character-action"];
 
 /// Ein Client gleichzeitig; eine zweite Verbindung übernimmt.
 pub struct Bridge {

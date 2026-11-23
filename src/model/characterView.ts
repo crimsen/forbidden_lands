@@ -18,16 +18,39 @@ export type RollGroup =
   | "consumable"
   | "event";
 
-/** Vorberechneter Wurf-Button; `apply` markiert Würfe mit Folge in der App. */
+/** Ein Artefaktwürfel-Typ mit Anzahl im Wurf-Dialog der Extension. */
+export interface ArtifactParam {
+  sides: number;
+  dice: number;
+}
+
+/**
+ * Parameter eines Wurfs. Die Extension zeigt sie im Dialog an, passt sie an und
+ * schickt sie zurück; die App baut daraus die Notation und wertet aus.
+ */
+export type RollParams =
+  | {
+      kind: "check";
+      label: string;
+      attribute: string;
+      attributeDice: number;
+      skill?: string;
+      skillDice?: number;
+      weapon?: string;
+      weaponDice?: number;
+      artifacts: ArtifactParam[];
+    }
+  | { kind: "armor"; armorIds: string[]; damage?: number }
+  | { kind: "consumable"; refId: string }
+  | { kind: "event" };
+
+/** Vorberechneter Wurf-Button mit den Defaults für den Dialog. */
 export interface RollButton {
   id: string;
   group: RollGroup;
   label: string;
   notation: string;
-  /** Folge, die die App nach dem Wurf anwenden muss (nur Verbrauchsgüter). */
-  apply?: "consumable";
-  /** ID des Verbrauchsguts für die Folge. */
-  refId?: string;
+  params: RollParams;
 }
 
 /** Anzeigemodell des offenen Charakters für die Extension (kein Bild). */
@@ -80,14 +103,22 @@ const buildRolls = (state: CharacterState): RollButton[] => {
         id: `attribute:${name}`,
         group: "attribute",
         label: name,
-        notation: rollNotation({ attributeDice: dice, attribute: name })
+        notation: rollNotation({ attributeDice: dice, attribute: name }),
+        params: {
+          kind: "check",
+          label: name,
+          attribute: name,
+          attributeDice: dice,
+          artifacts: []
+        }
       });
     }
   }
 
   for (const skill of state.skills) {
+    const dice = attributeDice(state, skill.attribute);
     const notation = rollNotation({
-      attributeDice: attributeDice(state, skill.attribute),
+      attributeDice: dice,
       attribute: skill.attribute,
       skillDice: skill.value,
       skill: skill.name
@@ -97,7 +128,16 @@ const buildRolls = (state: CharacterState): RollButton[] => {
         id: `skill:${skill.name}`,
         group: "skill",
         label: `${skill.name} (${skill.attribute})`,
-        notation
+        notation,
+        params: {
+          kind: "check",
+          label: `${skill.name} (${skill.attribute})`,
+          attribute: skill.attribute,
+          attributeDice: dice,
+          skill: skill.name,
+          skillDice: skill.value,
+          artifacts: []
+        }
       });
     }
   }
@@ -108,8 +148,9 @@ const buildRolls = (state: CharacterState): RollButton[] => {
     const skillName = close ? "Nahkampf" : "Fernkampf";
     const skill = state.skills.find(row => row.name === skillName);
     const attribute = skill?.attribute ?? "Stärke";
+    const dice = attributeDice(state, attribute);
     const notation = rollNotation({
-      attributeDice: attributeDice(state, attribute),
+      attributeDice: dice,
       attribute,
       skillDice: skill?.value ?? 0,
       skill: skillName,
@@ -121,20 +162,32 @@ const buildRolls = (state: CharacterState): RollButton[] => {
         id: `weapon:${entry.id}`,
         group: "weapon",
         label: weapon.name,
-        notation
+        notation,
+        params: {
+          kind: "check",
+          label: weapon.name,
+          attribute,
+          attributeDice: dice,
+          skill: skillName,
+          skillDice: skill?.value ?? 0,
+          weapon: weapon.name,
+          weaponDice: weaponBonusDice(weapon.bonus),
+          artifacts: []
+        }
       });
     }
   }
 
-  const equipped = state.characterGear.armor
-    .filter(row => row.equipped && row.data.rating > 0)
-    .map(row => row.data);
+  const equipped = state.characterGear.armor.filter(
+    row => row.equipped && row.data.rating > 0
+  );
   if (equipped.length > 0) {
     rolls.push({
       id: "armor",
       group: "armor",
       label: "Rüstungswurf",
-      notation: armorRollNotation(equipped)
+      notation: armorRollNotation(equipped.map(row => row.data)),
+      params: { kind: "armor", armorIds: equipped.map(row => row.id) }
     });
   }
 
@@ -145,8 +198,7 @@ const buildRolls = (state: CharacterState): RollButton[] => {
       group: "consumable",
       label: `${entry.data.name} (${entry.data.die})`,
       notation: resourceRollNotation(entry.data.name, entry.data.die),
-      apply: "consumable",
-      refId: entry.id
+      params: { kind: "consumable", refId: entry.id }
     });
   }
 
@@ -154,7 +206,8 @@ const buildRolls = (state: CharacterState): RollButton[] => {
     id: "event",
     group: "event",
     label: EVENT_ROLL.label,
-    notation: EVENT_ROLL.notation
+    notation: EVENT_ROLL.notation,
+    params: { kind: "event" }
   });
 
   return rolls;
@@ -173,7 +226,6 @@ export const buildCharacterView = (
     state,
     derived: {
       capacity: total,
-      // Traglast kommt aus `gearSetLoad`; hier nur die Differenz.
       currentLoad: load,
       remainingLoad: total - load,
       magicRanks: ranks,

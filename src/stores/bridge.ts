@@ -1,12 +1,32 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
-import type {
-  BridgeMessage,
-  BridgeRepository,
-  RollTarget
+import { Notify } from "quasar";
+import {
+  rollTargetOf,
+  type BridgeMessage,
+  type BridgeRepository,
+  type DiceResult,
+  type RollTarget
 } from "@/model/bridge";
 import type { CharacterState } from "@/model/character";
 import { buildCharacterView } from "@/model/characterView";
+import {
+  EVENT_ROLL,
+  applyAttributeDamage,
+  groupSuccesses,
+  rollNotation,
+  type ArtifactDie,
+  type RollArtifact
+} from "@/model/roll";
+import { armorRollNotation } from "@/model/armor";
+import { resourceRollNotation } from "@/model/consumables";
+import {
+  evaluateArmor,
+  evaluateCheck,
+  evaluateConsumable,
+  evaluateEvent,
+  type RollEvaluation
+} from "@/model/rollEvaluation";
 import { applyCharacterAction } from "@/stores/characterActions";
 import { useCatalogStore } from "@/stores/catalog";
 import { useCharacterStore } from "@/stores/character";
@@ -23,6 +43,41 @@ const ROLL_TIMEOUT_MS = 30_000;
 /** Sammelt schnelle Änderungen, bevor der Charakter gepusht wird. */
 const PUSH_DELAY_MS = 300;
 
+/** Laufender Wurf der Extension; die App wertet ihn aus. */
+interface RollContext {
+  requestId: string;
+  kind: "check" | "armor" | "consumable" | "event";
+  params: Record<string, unknown>;
+  target: RollTarget;
+  attributeDice: number;
+  pushCount: number;
+  lastFailures: number;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const num = (value: unknown): number =>
+  typeof value === "number" && Number.isFinite(value) ? value : 0;
+
+const str = (value: unknown): string =>
+  typeof value === "string" ? value : "";
+
+const optionalStr = (value: unknown): string | undefined =>
+  typeof value === "string" && value ? value : undefined;
+
+const artifactParams = (value: unknown): RollArtifact[] => {
+  if (!Array.isArray(value)) return [];
+  const sides: ArtifactDie[] = [8, 10, 12];
+  const result: RollArtifact[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const die = sides.find(side => side === entry.sides);
+    if (die) result.push({ sides: die, dice: Math.max(0, num(entry.dice)) });
+  }
+  return result;
+};
+
 export const useBridgeStore = defineStore("bridge", () => {
   const catalog = useCatalogStore();
   const character = useCharacterStore();
@@ -33,11 +88,15 @@ export const useBridgeStore = defineStore("bridge", () => {
   const error = ref("");
   /** Kopplungscode für die Extension (in den Einstellungen sichtbar). */
   const pairingCode = ref("");
+  /** Zuletzt gewählte Wurfauswertung aus der Extension (Anzeige/Diagnose). */
+  const lastEvaluation = ref<RollEvaluation | null>(null);
   /** Zuletzt gewähltes Wurfziel; gilt für alle Dialoge dieser Sitzung. */
   const target = ref<RollTarget>("everyone");
 
   let deps: BridgeDependencies | null = null;
   const pending = new Map<string, (message: BridgeMessage) => void>();
+  const byRollId = new Map<string, RollContext>();
+  const byRequestId = new Map<string, RollContext>();
 
   /** Revisionszähler; steigt mit jedem Push, damit die Extension Stale erkennt. */
   let rev = 0;
@@ -79,13 +138,224 @@ export const useBridgeStore = defineStore("bridge", () => {
     pushTimer = setTimeout(() => void pushCharacter(), PUSH_DELAY_MS);
   };
 
-  /** Folge eines Wurfs aus der Extension anwenden (nur Verbrauchsgüter). */
-  const applyRollResult = (message: BridgeMessage) => {
-    if (message.kind !== "consumable") return;
-    const id = typeof message.refId === "string" ? message.refId : "";
-    const value = typeof message.value === "number" ? message.value : NaN;
-    if (!id || !Number.isFinite(value)) return;
-    character.useConsumableRoll(id, value);
+  const sendEvaluation = (
+    requestId: string,
+    evaluation: RollEvaluation | null,
+    message = ""
+  ) => {
+    void deps?.bridge.send({
+      type: "roll-evaluation",
+      requestId,
+      evaluation,
+      error: message
+    });
+  };
+
+  // --- Wurfaufträge der Extension ----------------------------------------
+
+  /** Baut Notation + Label aus den Parametern und stößt den Wurf an. */
+  const requestRoll = async (message: BridgeMessage) => {
+    if (!deps) return;
+    const requestId = str(message.requestId);
+    const kind = str(message.kind);
+    const params = isRecord(message.params) ? message.params : {};
+    const rollTarget = rollTargetOf(message.target);
+    if (!requestId) return;
+
+    let notation = "";
+    let label = "Wurf";
+    let attributeDice = 0;
+
+    if (kind === "check") {
+      attributeDice = Math.max(0, num(params.attributeDice));
+      notation = rollNotation({
+        attributeDice,
+        attribute: str(params.attribute) || "Attribut",
+        skillDice: num(params.skillDice),
+        skill: optionalStr(params.skill),
+        weaponDice: num(params.weaponDice),
+        weapon: optionalStr(params.weapon),
+        artifacts: artifactParams(params.artifacts)
+      });
+      label = str(params.label) || "Wurf";
+    } else if (kind === "armor") {
+      const ids = Array.isArray(params.armorIds)
+        ? params.armorIds.map(String)
+        : [];
+      const entries = character.characterGear.armor.filter(row =>
+        ids.includes(row.id)
+      );
+      notation = armorRollNotation(entries.map(row => row.data));
+      label = "Rüstungswurf";
+    } else if (kind === "consumable") {
+      const entry = character.characterGear.consumables.find(
+        row => row.id === str(params.refId)
+      );
+      if (!entry?.data.die) {
+        sendEvaluation(requestId, null, "Kein Ressourcenwürfel.");
+        return;
+      }
+      notation = resourceRollNotation(entry.data.name, entry.data.die);
+      label = entry.data.name;
+    } else if (kind === "event") {
+      notation = EVENT_ROLL.notation;
+      label = EVENT_ROLL.label;
+    } else {
+      sendEvaluation(requestId, null, "Unbekannter Wurf.");
+      return;
+    }
+
+    if (!notation) {
+      sendEvaluation(requestId, null, "Keine Würfel im Wurf.");
+      return;
+    }
+
+    const context: RollContext = {
+      requestId,
+      kind: kind as RollContext["kind"],
+      params,
+      target: rollTarget,
+      attributeDice,
+      pushCount: 0,
+      lastFailures: 0
+    };
+    try {
+      const id = await deps.bridge.roll(notation, label, rollTarget);
+      byRollId.set(id, context);
+      byRequestId.set(requestId, context);
+    } catch (cause) {
+      sendEvaluation(requestId, null, String(cause));
+    }
+  };
+
+  /** Wendet eine Auswertung auf den Charakter an. */
+  const applyEvaluation = (evaluation: RollEvaluation) => {
+    if (evaluation.kind === "armor") {
+      for (const row of evaluation.degraded) {
+        character.degradeArmor(row.id, row.amount);
+      }
+      const strength = character.attributes["Stärke"];
+      if (strength && evaluation.damage > 0) {
+        applyAttributeDamage(strength, evaluation.damage);
+      }
+    } else if (evaluation.kind === "consumable") {
+      character.useConsumableRoll(evaluation.refId, evaluation.value);
+    }
+  };
+
+  const evaluationText = (evaluation: RollEvaluation): string => {
+    switch (evaluation.kind) {
+      case "check":
+        return `${evaluation.label}: ${evaluation.successes} Erfolge, ${evaluation.failures} Einsen`;
+      case "armor":
+        return `Rüstungswurf: ${evaluation.absorbed} absorbiert, ${evaluation.damage} Schaden`;
+      case "consumable":
+        return `${evaluation.dieBefore ?? "–"} → ${evaluation.dieAfter ?? "aufgebraucht"} (${evaluation.value})`;
+      case "event":
+        return `${evaluation.label}: ${evaluation.value}`;
+    }
+  };
+
+  /** Wertet das Ergebnis eines Extension-Wurfs aus und antwortet. */
+  const evaluateResult = (context: RollContext, message: BridgeMessage) => {
+    const result = message.result as { result?: DiceResult } | undefined;
+    const diceResult = result?.result;
+    if (!diceResult) {
+      sendEvaluation(context.requestId, null, "Kein Ergebnis erhalten.");
+      return;
+    }
+
+    let evaluation: RollEvaluation;
+    if (context.kind === "check") {
+      const successes = diceResult.groups.reduce(
+        (sum, group) => sum + groupSuccesses(group),
+        0
+      );
+      const canPush =
+        successes === 0 &&
+        (context.pushCount === 0 ||
+          (character.kin === "Zwerge" && character.willpower > 0));
+      evaluation = evaluateCheck(diceResult, {
+        label: str(context.params.label) || "Wurf",
+        attribute: str(context.params.attribute) || "Attribut",
+        canPush,
+        pushLabel:
+          context.pushCount === 0
+            ? "Strapazieren"
+            : "Erneut strapazieren (1 WP)",
+        pushCount: context.pushCount
+      });
+      context.lastFailures = evaluation.failures;
+    } else if (context.kind === "armor") {
+      const ids = Array.isArray(context.params.armorIds)
+        ? context.params.armorIds.map(String)
+        : [];
+      const entries = character.characterGear.armor
+        .filter(row => ids.includes(row.id))
+        .map(row => ({ id: row.id, armor: row.data }));
+      evaluation = evaluateArmor(
+        diceResult,
+        entries,
+        num(context.params.damage)
+      );
+    } else if (context.kind === "consumable") {
+      const refId = str(context.params.refId);
+      const entry = character.characterGear.consumables.find(
+        row => row.id === refId
+      );
+      evaluation = evaluateConsumable(
+        diceResult,
+        refId,
+        entry?.data.die ?? null
+      );
+    } else {
+      evaluation = evaluateEvent(diceResult);
+    }
+
+    applyEvaluation(evaluation);
+    lastEvaluation.value = evaluation;
+    Notify.create({ message: evaluationText(evaluation), color: "primary" });
+    sendEvaluation(context.requestId, evaluation);
+  };
+
+  /** Strapazieren: 1en verrechnen, Würfel senken, erneut würfeln. */
+  const pushRoll = async (message: BridgeMessage) => {
+    if (!deps) return;
+    const requestId = str(message.requestId);
+    const context = byRequestId.get(requestId);
+    if (!context || context.kind !== "check") return;
+
+    if (context.pushCount > 0) character.spendWillpower(1);
+    if (context.pushCount === 0) {
+      const failures = context.lastFailures;
+      if (failures > 0) {
+        const attribute = character.attributes[str(context.params.attribute)];
+        if (attribute) applyAttributeDamage(attribute, failures);
+        character.gainWillpower(failures);
+        context.attributeDice = Math.max(0, context.attributeDice - failures);
+      }
+    }
+    context.pushCount += 1;
+
+    const notation = rollNotation({
+      attributeDice: context.attributeDice,
+      attribute: str(context.params.attribute) || "Attribut",
+      skillDice: num(context.params.skillDice),
+      skill: optionalStr(context.params.skill),
+      weaponDice: num(context.params.weaponDice),
+      weapon: optionalStr(context.params.weapon),
+      artifacts: artifactParams(context.params.artifacts)
+    });
+    try {
+      const id = await deps.bridge.roll(
+        notation,
+        str(context.params.label) || "Wurf",
+        context.target
+      );
+      byRollId.set(id, context);
+    } catch (cause) {
+      sendEvaluation(requestId, null, String(cause));
+    }
   };
 
   const init = (dependencies: BridgeDependencies) => {
@@ -114,8 +384,28 @@ export const useBridgeStore = defineStore("bridge", () => {
             }
             return;
           }
-          if (message.type === "character-roll-result") {
-            applyRollResult(message);
+          if (message.type === "roll-request") {
+            void requestRoll(message);
+            return;
+          }
+          if (message.type === "roll-push") {
+            void pushRoll(message);
+            return;
+          }
+          const context = message.id ? byRollId.get(message.id) : undefined;
+          if (context && message.id) {
+            byRollId.delete(message.id);
+            if (message.type === "roll-result") {
+              evaluateResult(context, message);
+            } else {
+              sendEvaluation(
+                context.requestId,
+                null,
+                typeof message.message === "string"
+                  ? message.message
+                  : "Der Wurf ist fehlgeschlagen."
+              );
+            }
             return;
           }
           const resolve = message.id ? pending.get(message.id) : undefined;
@@ -199,6 +489,7 @@ export const useBridgeStore = defineStore("bridge", () => {
     last,
     error,
     pairingCode,
+    lastEvaluation,
     target,
     init,
     roll
