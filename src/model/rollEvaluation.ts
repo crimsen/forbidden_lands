@@ -1,4 +1,4 @@
-import type { DiceResult } from "./bridge";
+import type { DiceGroup, DiceResult } from "./bridge";
 import {
   attributeFailures,
   countSuccesses,
@@ -50,6 +50,7 @@ export interface ArmorEvaluation {
   damage: number;
   degradation: DegradationRow[];
   destroyed: string[];
+  groups: CheckGroup[];
 }
 
 /** Auswertung eines Verbrauchsgut-Wurfs (Ressourcenwürfel). */
@@ -74,6 +75,15 @@ export type RollEvaluation =
   | ConsumableEvaluation
   | EventEvaluation;
 
+/** Würfelgruppen fürs Anzeigen aufbereiten (Erfolge, Artefakt-Markierung). */
+const displayGroups = (groups: DiceGroup[]): CheckGroup[] =>
+  groups.map(group => ({
+    description: group.description ?? "Würfel",
+    dice: group.dice.map(die => die.value),
+    successes: groupSuccesses(group),
+    artifact: isArtifactGroup(group)
+  }));
+
 /** Erfolge/Fehlschläge einer Probe; Strapazieren hängt an Erfolgen und Volk. */
 export const evaluateCheck = (
   result: DiceResult,
@@ -91,12 +101,7 @@ export const evaluateCheck = (
   successes: countSuccesses(result.groups),
   failures: attributeFailures(result.groups, options.attribute),
   appliedFailures: options.appliedFailures,
-  groups: result.groups.map(group => ({
-    description: group.description ?? "Würfel",
-    dice: group.dice.map(die => die.value),
-    successes: groupSuccesses(group),
-    artifact: isArtifactGroup(group)
-  })),
+  groups: displayGroups(result.groups),
   canPush: options.canPush,
   pushLabel: options.pushLabel,
   pushCount: options.pushCount
@@ -131,7 +136,8 @@ export const evaluateArmor = (
     absorbed,
     damage: effective,
     degradation,
-    destroyed
+    destroyed,
+    groups: displayGroups(result.groups)
   };
 };
 
