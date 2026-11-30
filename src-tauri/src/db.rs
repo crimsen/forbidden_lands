@@ -481,6 +481,7 @@ mod tests {
             mounts: vec![],
             willpower: 0,
             reputation: 3,
+            natural_armor: 0,
             spellbook: vec![],
             notes: String::new(),
             money: Money {

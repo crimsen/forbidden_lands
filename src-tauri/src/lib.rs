@@ -44,6 +44,7 @@ pub fn run() {
 
             app.manage(bridge::Bridge::new(token));
             bridge::spawn(app.handle().clone());
+            bridge::spawn_relay(app.handle().clone());
 
             Ok(())
         })

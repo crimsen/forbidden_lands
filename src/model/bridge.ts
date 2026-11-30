@@ -66,6 +66,9 @@ export interface BridgeRepository {
   roll(notation: string, label: string, target: RollTarget): Promise<string>;
   /** Schickt eine beliebige Nachricht an die Extension (Frontend ist vertrauenswürdig). */
   send(message: BridgeMessage): Promise<void>;
+  /** WSS-Relay-Adresse (leer = nur lokale Loopback-Bridge). */
+  relayUrl(): Promise<string | null>;
+  setRelayUrl(url: string): Promise<void>;
   listen(
     onMessage: (message: BridgeMessage) => void,
     onStatus: (connected: boolean) => void

@@ -29,7 +29,7 @@ use tokio::{
     sync::mpsc,
     time::timeout,
 };
-use tokio_tungstenite::{accept_async, tungstenite::Message};
+use tokio_tungstenite::{accept_async, connect_async, tungstenite::Message};
 
 pub const BRIDGE_PORT: u16 = 47_823;
 
@@ -108,6 +108,102 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
+/// Verbindet die App **ausgehend** mit dem WSS-Relay (Einstellung
+/// `bridge_relay_url`) und betreibt darüber dieselbe Bridge. So erreicht die
+/// Extension die App auch im Chrome, der `ws://localhost` blockiert. Ohne
+/// konfigurierte URL passiert nichts; die lokale Loopback-Bridge läuft weiter.
+pub fn spawn_relay(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            let db = app.state::<crate::db::Db>().db.clone();
+            let url = crate::db::load_setting(&db, "bridge_relay_url")
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            let url = url.trim().to_string();
+            if url.is_empty() {
+                tokio::time::sleep(Duration::from_secs(5)).await;
+                continue;
+            }
+            let token = app.state::<Bridge>().token();
+            if let Err(error) = connect_relay(&app, &url, &token).await {
+                log::warn!("Bridge-Relay beendet: {error}");
+            }
+            let _ = app.emit("bridge:status", json!({ "connected": false }));
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    });
+}
+
+async fn connect_relay(
+    app: &AppHandle,
+    url: &str,
+    token: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let request = format!("{url}?role=host&token={token}");
+    let (socket, _) = connect_async(request.as_str()).await?;
+    log::info!("Bridge: mit Relay verbunden ({url})");
+
+    let (mut sink, mut source) = socket.split();
+    let generation = next_generation();
+    let (sender, mut outgoing) = mpsc::unbounded_channel::<String>();
+    app.state::<Bridge>().set(Some((generation, sender)));
+
+    loop {
+        tokio::select! {
+            message = outgoing.recv() => {
+                let Some(text) = message else { break };
+                sink.send(Message::text(text)).await?;
+            }
+            message = source.next() => {
+                let Some(message) = message else { break };
+                let message = message?;
+                if !message.is_text() {
+                    continue;
+                }
+                let text = message.into_text()?.to_string();
+                if text.len() > MAX_MESSAGE_BYTES {
+                    log::warn!("Bridge: Nachricht zu groß ({} Bytes)", text.len());
+                    continue;
+                }
+                let Ok(value) = serde_json::from_str::<Value>(&text) else {
+                    log::warn!("Bridge: ungültiges JSON: {text}");
+                    continue;
+                };
+                let kind = value.get("type").and_then(Value::as_str).unwrap_or("");
+                if kind == "hello" {
+                    // Über das Relay ist der Kopplungscode bereits geprüft;
+                    // „ready“ geht über den Senderkanal (kein zweiter Borrow).
+                    let _ = app.state::<Bridge>().send(
+                        json!({"v": 1, "type": "ready", "appVersion": env!("CARGO_PKG_VERSION")})
+                            .to_string(),
+                    );
+                    app.emit("bridge:status", json!({ "connected": true }))?;
+                    continue;
+                }
+                if !ALLOWED_INBOUND.contains(&kind) {
+                    log::warn!("Bridge: Nachrichtentyp abgelehnt: {kind}");
+                    continue;
+                }
+                log::info!("Bridge: Nachricht von der Extension: {text}");
+                app.emit("bridge:message", value)?;
+            }
+        }
+    }
+
+    app.state::<Bridge>().clear(generation);
+    let connected = app.state::<Bridge>().is_connected();
+    app.emit("bridge:status", json!({ "connected": connected }))?;
+    Ok(())
+}
+
+fn next_generation() -> u64 {
+    let mut counter = NEXT_GENERATION.lock().expect("Bridge-Zähler");
+    *counter += 1;
+    *counter
+}
+
 async fn listen(app: AppHandle) -> std::io::Result<()> {
     let v4 = TcpListener::bind(("127.0.0.1", BRIDGE_PORT)).await?;
     log::info!("Bridge lauscht auf localhost:{BRIDGE_PORT}");
@@ -172,11 +268,7 @@ async fn handle<R: tauri::Runtime>(
         ))
         .await?;
 
-    let generation = {
-        let mut counter = NEXT_GENERATION.lock().expect("Bridge-Zähler");
-        *counter += 1;
-        *counter
-    };
+    let generation = next_generation();
     let (sender, mut outgoing) = mpsc::unbounded_channel::<String>();
     app.state::<Bridge>().set(Some((generation, sender)));
     app.emit("bridge:status", json!({ "connected": true }))?;

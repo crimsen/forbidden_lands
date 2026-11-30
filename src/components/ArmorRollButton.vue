@@ -231,7 +231,10 @@ const labelFor = (entry: GearEntry<ArmorItem>) =>
     : `${entry.data.name} (${entry.data.rating})`;
 
 const totalDice = computed(() =>
-  armorDice(selectedEntries.value.map(entry => entry.data))
+  armorDice(
+    selectedEntries.value.map(entry => entry.data),
+    store.naturalArmor
+  )
 );
 
 const successes = computed(() =>
@@ -300,7 +303,10 @@ const roll = async () => {
   degradedApplied.value = false;
   overrides.value = {};
   const message: RollMessage | null = await bridge.roll(
-    armorRollNotation(selectedEntries.value.map(entry => entry.data)),
+    armorRollNotation(
+      selectedEntries.value.map(entry => entry.data),
+      store.naturalArmor
+    ),
     "Rüstungswurf",
     bridge.target
   );

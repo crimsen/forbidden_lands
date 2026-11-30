@@ -75,7 +75,13 @@ export interface CharacterView {
     /** Talente, die der Charakter laut Regelwerk lernen darf (Namen). */
     learnableTalents: string[];
     /** Waffen des Charakters für die Waffenauswahl im Wurf-Dialog. */
-    weaponOptions: { id: string; name: string; label: string; dice: number }[];
+    weaponOptions: {
+      id: string;
+      name: string;
+      label: string;
+      dice: number;
+      damage: number;
+    }[];
     /** Talente des Charakters, die Artefaktwürfel gewähren. */
     talentOptions: { name: string; label: string; die: number }[];
     /** Bonus der Traglast durch das Talent Packesel. */
@@ -99,7 +105,8 @@ const magicRanks = (state: CharacterState): Record<string, number> => {
 const attributeDice = (state: CharacterState, attribute: string): number => {
   const value = state.attributes[attribute];
   if (!value) return 0;
-  return Math.max(0, value.value - value.health);
+  // Hausregel: Attributschaden senkt die Würfelzahl nicht.
+  return Math.max(0, value.value);
 };
 
 const capacity = (state: CharacterState): number => {
@@ -207,7 +214,10 @@ const buildRolls = (state: CharacterState, catalog: Ruleset): RollButton[] => {
       id: "armor",
       group: "armor",
       label: "Rüstungswurf",
-      notation: armorRollNotation(equipped.map(row => row.data)),
+      notation: armorRollNotation(
+        equipped.map(row => row.data),
+        state.naturalArmor
+      ),
       params: { kind: "armor", armorIds: equipped.map(row => row.id) }
     });
   }
@@ -239,7 +249,8 @@ export const buildCharacterView = (
     id: entry.id,
     name: entry.data.name,
     label: `${entry.data.name} (${entry.data.bonus})`,
-    dice: weaponBonusDice(entry.data.bonus)
+    dice: weaponBonusDice(entry.data.bonus),
+    damage: entry.data.damage
   }));
   const talentOptions = state.talents.flatMap(row => {
     const talent = findTalent(catalog.talents, row.name);

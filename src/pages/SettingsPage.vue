@@ -72,6 +72,7 @@
           @click="testRoll"
         />
       </div>
+      <RelaySettings />
       <div
         v-if="bridge.error"
         class="q-px-md q-pb-sm text-caption text-negative"
@@ -182,6 +183,7 @@ import {
 import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import { useSettingsStore } from "@/stores/settings";
 import { useBridgeStore } from "@/stores/bridge";
+import RelaySettings from "@/components/RelaySettings.vue";
 
 const settings = useSettingsStore();
 const bridge = useBridgeStore();
