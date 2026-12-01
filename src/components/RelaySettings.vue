@@ -12,9 +12,9 @@
       <q-btn class="q-ml-sm" color="primary" label="Speichern" @click="save" />
     </div>
     <div class="text-caption text-grey-6 q-mt-xs">
-      Ohne Relay läuft die Bridge nur lokal (ws://localhost:47823). Mit einer
-      Relay-Adresse erreicht die Extension die App auch im Chrome, der lokale
-      Verbindungen blockiert.
+      Standard ist der Relay (wss://owlbear.flaschengeist.dev/bridge/relay),
+      damit die Extension die App auch in Chrome erreicht. Für rein lokalen
+      Betrieb stattdessen ws://localhost:47823 eintragen.
     </div>
   </div>
 </template>

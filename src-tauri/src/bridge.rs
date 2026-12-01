@@ -33,6 +33,10 @@ use tokio_tungstenite::{accept_async, connect_async, tungstenite::Message};
 
 pub const BRIDGE_PORT: u16 = 47_823;
 
+/// Standard-Relay, wenn in den Einstellungen keiner gesetzt ist. Muss zu
+/// `DEFAULT_RELAY_URL` im Frontend (`src/stores/bridge.ts`) passen.
+const DEFAULT_RELAY_URL: &str = "wss://owlbear.flaschengeist.dev/bridge/relay";
+
 /// Obergrenze einer eingehenden Nachricht (DoS-Schutz).
 const MAX_MESSAGE_BYTES: usize = 256 * 1024;
 
@@ -109,23 +113,24 @@ pub fn spawn(app: AppHandle) {
 }
 
 /// Verbindet die App **ausgehend** mit dem WSS-Relay (Einstellung
-/// `bridge_relay_url`) und betreibt darüber dieselbe Bridge. So erreicht die
-/// Extension die App auch im Chrome, der `ws://localhost` blockiert. Ohne
-/// konfigurierte URL passiert nichts; die lokale Loopback-Bridge läuft weiter.
+/// `bridge_relay_url`, sonst `DEFAULT_RELAY_URL`) und betreibt darüber dieselbe
+/// Bridge. So erreicht die Extension die App auch im Chrome, der
+/// `ws://localhost` blockiert. Die lokale Loopback-Bridge läuft weiter.
 pub fn spawn_relay(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         loop {
             let db = app.state::<crate::db::Db>().db.clone();
-            let url = crate::db::load_setting(&db, "bridge_relay_url")
+            let stored = crate::db::load_setting(&db, "bridge_relay_url")
                 .await
                 .ok()
                 .flatten()
                 .unwrap_or_default();
-            let url = url.trim().to_string();
-            if url.is_empty() {
-                tokio::time::sleep(Duration::from_secs(5)).await;
-                continue;
-            }
+            let stored = stored.trim();
+            let url = if stored.is_empty() {
+                DEFAULT_RELAY_URL.to_string()
+            } else {
+                stored.to_string()
+            };
             let token = app.state::<Bridge>().token();
             if let Err(error) = connect_relay(&app, &url, &token).await {
                 log::warn!("Bridge-Relay beendet: {error}");

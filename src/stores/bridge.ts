@@ -45,6 +45,9 @@ const ROLL_TIMEOUT_MS = 30_000;
 /** Sammelt schnelle Änderungen, bevor der Charakter gepusht wird. */
 const PUSH_DELAY_MS = 300;
 
+/** Standard-Relay; muss zu `DEFAULT_RELAY_URL` in `src-tauri/src/bridge.rs` passen. */
+const DEFAULT_RELAY_URL = "wss://owlbear.flaschengeist.dev/bridge/relay";
+
 /** Laufender Wurf der Extension; die App wertet ihn aus. */
 interface RollContext {
   requestId: string;
@@ -417,8 +420,8 @@ export const useBridgeStore = defineStore("bridge", () => {
       .catch(() => (pairingCode.value = ""));
     void deps.bridge
       .relayUrl()
-      .then(value => (relayUrl.value = value ?? ""))
-      .catch(() => (relayUrl.value = ""));
+      .then(value => (relayUrl.value = value?.trim() || DEFAULT_RELAY_URL))
+      .catch(() => (relayUrl.value = DEFAULT_RELAY_URL));
     void deps.bridge
       .listen(
         message => {
