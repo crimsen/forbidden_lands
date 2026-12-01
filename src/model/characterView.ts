@@ -209,7 +209,8 @@ const buildRolls = (state: CharacterState, catalog: Ruleset): RollButton[] => {
   const equipped = state.characterGear.armor.filter(
     row => row.equipped && row.data.rating > 0
   );
-  if (equipped.length > 0) {
+  // Auch nur mit natürlicher Rüstung muss der Rüstungswurf möglich sein.
+  if (equipped.length > 0 || state.naturalArmor > 0) {
     rolls.push({
       id: "armor",
       group: "armor",
