@@ -2,12 +2,16 @@ import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCharactersStore } from "./characters";
 import { useCharacterStore } from "./character";
-import type { CharacterRepository } from "@/model/character";
+import type { CharacterRepository, CharacterState } from "@/model/character";
 import type { CharacterFile } from "@/model/backup";
 import {
   createMemoryCharacterRepository,
   createMemoryPictureRepository
 } from "@/infrastructure/memory";
+
+/** Minimaler Zustand — `$patch` mischt ihn in den Store. */
+const state = (xp: number) =>
+  ({ name: "Anna", xp }) as unknown as CharacterState;
 
 describe("characters store", () => {
   beforeEach(() => setActivePinia(createPinia()));
@@ -189,5 +193,37 @@ describe("characters store", () => {
     expect(store.currentId).toBe(id);
     expect((await repo.load(id))?.name).toBe("Neu");
     expect((await repo.load(id))?.xp).toBe(99);
+  });
+
+  it("verdeckt einen Cloud-Import beim erneuten Öffnen nicht", async () => {
+    const raw = createMemoryCharacterRepository();
+    let appends = 0;
+    const repo: CharacterRepository = {
+      ...raw,
+      append: (id, value) => {
+        appends += 1;
+        return raw.append(id, value);
+      }
+    };
+    const pictures = createMemoryPictureRepository();
+    await repo.ensure("c1", "Anna");
+    await repo.append("c1", state(1));
+    // Ein Bild lässt den Store beim Öffnen sonst fälschlich "dirty" werden.
+    await pictures.save("c1", "data:image/png;base64,xxx");
+
+    const store = useCharactersStore();
+    store.init({ characters: repo, pictures });
+
+    await store.open("c1");
+    const afterFirstOpen = appends;
+
+    // Cloud-Sync hängt den Serverstand als neue Revision an (nicht gezählt).
+    await raw.append("c1", state(42));
+
+    // Wie `applyReport` nach einem Pull: offenen Bogen neu laden.
+    await store.open("c1");
+
+    expect(useCharacterStore().xp).toBe(42);
+    expect(appends).toBe(afterFirstOpen);
   });
 });

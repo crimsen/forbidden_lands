@@ -355,7 +355,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { Notify } from "quasar";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -413,6 +413,12 @@ const openCompare = (conflict: SyncConflict) => {
   showAll.value = false;
   compareConflict.value = conflict;
 };
+
+// Über das Konflikt-Banner hierher gesprungen: ersten Konflikt direkt zeigen.
+onMounted(() => {
+  const first = syncConflicts.value[0];
+  if (first) openCompare(first);
+});
 
 watch(syncConfiguredUrl, value => (syncUrl.value = value), { immediate: true });
 

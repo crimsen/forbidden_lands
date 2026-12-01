@@ -68,7 +68,20 @@ export const useSyncStore = defineStore("sync", () => {
       });
     }
     if (report.pulled > 0) {
+      const before = new Set(characters.items.map(entry => entry.id));
       await characters.refresh();
+      const added = characters.items.filter(entry => !before.has(entry.id));
+      const first = added[0];
+      if (first) {
+        Notify.create({
+          message:
+            added.length === 1
+              ? `Charakter „${first.name}“ aus der Cloud übernommen`
+              : `${added.length} Charaktere aus der Cloud übernommen`,
+          color: "primary",
+          icon: "mdi-cloud-download"
+        });
+      }
       // Der offene Bogen könnte betroffen sein; aus der Datenbank neu laden.
       if (characters.currentId) await characters.open(characters.currentId);
     }

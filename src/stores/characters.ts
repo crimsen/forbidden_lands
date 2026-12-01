@@ -69,9 +69,14 @@ export const useCharactersStore = defineStore("characters", () => {
 
     hydration = await hydrateCharacter(character, deps.characters, characterId);
 
-    // Ein frisch angelegter Charakter übernimmt den vergebenen Namen.
+    // Ein frisch angelegter Charakter übernimmt den vergebenen Namen (echte
+    // Änderung, wird gespeichert).
     if (name && !character.name) character.name = name;
 
+    // Interner Aufbau ist keine Nutzer-Änderung: pausieren, sonst würde ein
+    // erneutes Öffnen (z. B. nach einem Cloud-Import) den geladenen Stand als
+    // alte Revision zurückschreiben und den Import verdecken.
+    hydration.pause();
     character.reconcileAttributes(useCatalogStore().attributes);
     character.reconcileMounts();
     await deps.characters.ensure(
@@ -79,6 +84,8 @@ export const useCharactersStore = defineStore("characters", () => {
       character.name || NEW_CHARACTER_NAME
     );
     stopPicture = await hydratePicture(character, deps.pictures, characterId);
+    hydration.resume();
+
     await deps.characters.remember(characterId);
 
     currentId.value = characterId;

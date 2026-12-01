@@ -16,6 +16,20 @@
       </div>
     </header>
 
+    <q-banner
+      v-if="syncConflicts.length"
+      dense
+      class="bg-orange-2 text-orange-10"
+    >
+      <template #avatar>
+        <q-icon name="mdi-cloud-alert" />
+      </template>
+      Cloud-Konflikt: {{ conflictNames }} — bitte entscheiden.
+      <template #action>
+        <q-btn flat no-caps label="Vergleichen" @click="openConflicts" />
+      </template>
+    </q-banner>
+
     <div class="sheet-grid">
       <section
         v-for="entry in layout"
@@ -53,6 +67,7 @@
 
 <script setup lang="ts">
 import { computed, ref, type Component } from "vue";
+import { useRouter } from "vue-router";
 import AppearanceComponent from "@/components/AppearanceComponent.vue";
 import ArmorComponent from "@/components/ArmorComponent.vue";
 import AttributesComponent from "@/components/AttributesComponent.vue";
@@ -73,10 +88,19 @@ import TalentsComponent from "@/components/TalentsComponent.vue";
 import WeaponsComponent from "@/components/WeaponsComponent.vue";
 import { useSettingsStore } from "@/stores/settings";
 import { useCharacterStore } from "@/stores/character";
+import { useSyncStore } from "@/stores/sync";
 
 const isEditing = ref(false);
 const settings = useSettingsStore();
 const character = useCharacterStore();
+const sync = useSyncStore();
+const router = useRouter();
+
+const syncConflicts = computed(() => sync.conflicts);
+const conflictNames = computed(() =>
+  sync.conflicts.map(entry => entry.name || entry.characterId).join(", ")
+);
+const openConflicts = () => void router.push("/einstellungen");
 
 const isCollapsed = (panelId: string) =>
   character.collapsedPanels.includes(panelId);

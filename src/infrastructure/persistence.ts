@@ -16,6 +16,10 @@ export interface CharacterHydration {
   flush(): Promise<void>;
   /** Speichert ausstehendes und beendet das Mitschreiben des Stores. */
   dispose(): Promise<void>;
+  /** Pausiert das Mitschreiben für internen Aufbau (kein Nutzer-Edit). */
+  pause(): void;
+  /** Nimmt das Mitschreiben wieder auf. */
+  resume(): void;
 }
 
 /**
@@ -81,6 +85,12 @@ export const hydrateCharacter = async (
     async dispose() {
       await flush();
       unsubscribe();
+    },
+    pause() {
+      ready = false;
+    },
+    resume() {
+      ready = true;
     }
   };
 };
