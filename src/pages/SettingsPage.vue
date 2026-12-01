@@ -99,6 +99,14 @@
           </div>
         </div>
         <q-btn
+          flat
+          color="primary"
+          icon="mdi-file-compare"
+          label="Vergleichen"
+          :disable="!syncConfigured || !characters.currentId || syncBusy"
+          @click="runCompare"
+        />
+        <q-btn
           color="primary"
           icon="mdi-cloud-sync"
           label="Jetzt synchronisieren"
@@ -124,6 +132,20 @@
           outlined
           type="password"
           label="Secret"
+        />
+      </div>
+      <div class="q-px-md q-pt-sm">
+        <q-select
+          dense
+          outlined
+          emit-value
+          map-options
+          :options="intervalOptions"
+          :model-value="syncInterval"
+          label="Automatischer Abgleich"
+          style="max-width: 280px"
+          :disable="!syncConfigured"
+          @update:model-value="value => setIntervalMinutes(Number(value))"
         />
       </div>
       <div class="q-px-md q-py-sm">
@@ -371,11 +393,13 @@ import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import { useSettingsStore } from "@/stores/settings";
 import { useBridgeStore } from "@/stores/bridge";
 import { useSyncStore } from "@/stores/sync";
+import { useCharactersStore } from "@/stores/characters";
 import RelaySettings from "@/components/RelaySettings.vue";
 
 const settings = useSettingsStore();
 const bridge = useBridgeStore();
 const syncStore = useSyncStore();
+const characters = useCharactersStore();
 const {
   configured: syncConfigured,
   url: syncConfiguredUrl,
@@ -383,8 +407,22 @@ const {
   error: syncError,
   conflicts: syncConflicts,
   lastPulled: syncPulled,
-  lastPushed: syncPushed
+  lastPushed: syncPushed,
+  intervalMinutes: syncInterval
 } = storeToRefs(syncStore);
+
+/** Auswahl des laufenden Abgleichs (0 = aus). */
+const intervalOptions = [
+  { label: "Aus", value: 0 },
+  { label: "Jede Minute", value: 1 },
+  { label: "Alle 5 Minuten", value: 5 },
+  { label: "Alle 15 Minuten", value: 15 },
+  { label: "Alle 30 Minuten", value: 30 },
+  { label: "Stündlich", value: 60 }
+];
+const setIntervalMinutes = (minutes: number) =>
+  void syncStore.setAutoSyncMinutes(minutes);
+
 const dragIndex = ref<number | null>(null);
 const confirmingToken = ref(false);
 const syncUrl = ref("");
@@ -436,6 +474,14 @@ const saveSync = async () => {
 };
 
 const runSync = () => void syncStore.now();
+
+/** Vergleicht den offenen Charakter mit dem Cloud-Stand. */
+const runCompare = async () => {
+  const characterId = characters.currentId;
+  if (!characterId) return;
+  const result = await syncStore.compare(characterId);
+  if (result) openCompare(result);
+};
 
 const resolveConflict = (characterId: string, decision: SyncDecision) =>
   void syncStore.resolve(characterId, decision);

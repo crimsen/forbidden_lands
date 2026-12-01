@@ -28,6 +28,9 @@ export interface SyncReport {
 /** Welche Seite eines Konflikts gewinnt. */
 export type SyncDecision = "local" | "remote";
 
+/** Standard-Intervall des automatischen Abgleichs in Minuten. */
+export const DEFAULT_AUTO_SYNC_MINUTES = 1;
+
 export interface SyncRepository {
   /** Speichert Adresse und Secret des Servers. */
   configure(url: string, secret: string): Promise<void>;
@@ -37,4 +40,9 @@ export interface SyncRepository {
   now(): Promise<SyncReport>;
   /** Löst einen Konflikt für einen Charakter auf. */
   resolve(characterId: string, decision: SyncDecision): Promise<SyncReport>;
+  /** Vergleicht lokalen und Cloud-Stand eines Charakters (nur lesend). */
+  compare(characterId: string): Promise<SyncConflict>;
+  /** Intervall des automatischen Abgleichs in Minuten (0 = aus). */
+  autoSyncMinutes(): Promise<number>;
+  setAutoSyncMinutes(minutes: number): Promise<void>;
 }

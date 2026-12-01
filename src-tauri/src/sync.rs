@@ -158,6 +158,38 @@ pub async fn sync_resolve(
     }
 }
 
+/// Vergleicht lokalen und Cloud-Stand eines Charakters (nur lesend).
+#[tauri::command]
+pub async fn sync_compare(
+    db: State<'_, Db>,
+    character_id: String,
+) -> Result<SyncConflict, String> {
+    let (url, secret) = config(&db.db).await?;
+    let http = reqwest::Client::new();
+    let known = db::list_characters(&db.db)
+        .await?
+        .into_iter()
+        .find(|row| row.id == character_id);
+    let local = db::load_character_payload(&db.db, &character_id)
+        .await?
+        .unwrap_or_default();
+    let remote = get_character_opt(&http, &url, &secret, &character_id).await?;
+    Ok(SyncConflict {
+        character_id,
+        name: known
+            .as_ref()
+            .map(|row| row.name.clone())
+            .unwrap_or_default(),
+        local,
+        remote: remote
+            .as_ref()
+            .map(|r| r.payload.clone())
+            .unwrap_or_default(),
+        local_updated: known.as_ref().map(|row| row.updated_at).unwrap_or(0),
+        remote_rev: remote.as_ref().map(|r| r.rev).unwrap_or(0),
+    })
+}
+
 /// Merkt sich ein lokal geändertes Bild für den nächsten Abgleich.
 pub async fn mark_picture_dirty(
     db: &DatabaseConnection,
@@ -283,8 +315,14 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
                     .map_or(true, |k| k.local_updated_at != local_updated);
                 if local_changed {
                     record_conflict(
-                        conn, &http, &url, &secret, &entry.id, &entry.name,
-                        &mut conflicts, &mut report,
+                        conn,
+                        &http,
+                        &url,
+                        &secret,
+                        &entry.id,
+                        &entry.name,
+                        &mut conflicts,
+                        &mut report,
                     )
                     .await?;
                 } else {
@@ -318,29 +356,43 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
         if let Some(entry) = remote.iter().find(|r| r.id == local.id) {
             if entry.rev != base {
                 record_conflict(
-                    conn, &http, &url, &secret, &local.id, &local.name,
-                    &mut conflicts, &mut report,
+                    conn,
+                    &http,
+                    &url,
+                    &secret,
+                    &local.id,
+                    &local.name,
+                    &mut conflicts,
+                    &mut report,
                 )
                 .await?;
                 continue;
             }
         }
 
-        let Some(payload) =
-            db::load_character_payload(conn, &local.id).await?
+        let Some(payload) = db::load_character_payload(conn, &local.id).await?
         else {
             continue;
         };
 
         match put_character(
-            &http, &url, &secret, &local.id, &local.name, base, &payload,
+            &http,
+            &url,
+            &secret,
+            &local.id,
+            &local.name,
+            base,
+            &payload,
         )
         .await?
         {
             Push::Saved(rev) => {
-                let known = state.characters.entry(local.id.clone()).or_insert(
-                    Known { rev, local_updated_at: local.updated_at, picture_rev: 0 },
-                );
+                let known =
+                    state.characters.entry(local.id.clone()).or_insert(Known {
+                        rev,
+                        local_updated_at: local.updated_at,
+                        picture_rev: 0,
+                    });
                 known.rev = rev;
                 known.local_updated_at = local.updated_at;
                 push_picture(conn, &http, &url, &secret, &local.id, known)
@@ -349,8 +401,14 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
             }
             Push::Conflict => {
                 record_conflict(
-                    conn, &http, &url, &secret, &local.id, &local.name,
-                    &mut conflicts, &mut report,
+                    conn,
+                    &http,
+                    &url,
+                    &secret,
+                    &local.id,
+                    &local.name,
+                    &mut conflicts,
+                    &mut report,
                 )
                 .await?;
             }
@@ -387,8 +445,12 @@ async fn import_remote(
     .await?;
 
     // Ein lokal geändertes Bild nicht überschreiben; es wird gleich geschoben.
-    if summary.picture_rev.is_some() && !is_picture_dirty(conn, &summary.id).await? {
-        if let Some(picture) = get_picture(http, url, secret, &summary.id).await? {
+    if summary.picture_rev.is_some()
+        && !is_picture_dirty(conn, &summary.id).await?
+    {
+        if let Some(picture) =
+            get_picture(http, url, secret, &summary.id).await?
+        {
             db::save_picture(conn, &summary.id, Some(&picture.picture)).await?;
         }
     }
@@ -417,7 +479,13 @@ async fn resolve_local(
 
     let mut state = load_state(conn).await?;
     match put_character(
-        &http, &url, &secret, character_id, &local_name, remote.rev, &payload,
+        &http,
+        &url,
+        &secret,
+        character_id,
+        &local_name,
+        remote.rev,
+        &payload,
     )
     .await?
     {
@@ -428,18 +496,26 @@ async fn resolve_local(
                 .find(|row| row.id == character_id)
                 .map(|row| row.updated_at)
                 .unwrap_or(0);
-            let known = state.characters.entry(character_id.to_string()).or_insert(
-                Known { rev, local_updated_at: local_updated, picture_rev: 0 },
-            );
+            let known = state
+                .characters
+                .entry(character_id.to_string())
+                .or_insert(Known {
+                    rev,
+                    local_updated_at: local_updated,
+                    picture_rev: 0,
+                });
             known.rev = rev;
             known.local_updated_at = local_updated;
-            push_picture(conn, &http, &url, &secret, character_id, known).await?;
+            push_picture(conn, &http, &url, &secret, character_id, known)
+                .await?;
             save_state(conn, &state).await?;
-            Ok(SyncReport { pulled: 0, pushed: 1, conflicts: Vec::new() })
+            Ok(SyncReport {
+                pulled: 0,
+                pushed: 1,
+                conflicts: Vec::new(),
+            })
         }
-        Push::Conflict => {
-            Err("Konflikt konnte nicht aufgelöst werden.".into())
-        }
+        Push::Conflict => Err("Konflikt konnte nicht aufgelöst werden.".into()),
     }
 }
 
@@ -481,14 +557,24 @@ async fn resolve_remote(
         .find(|row| row.id == character_id)
         .map(|row| row.updated_at)
         .unwrap_or(0);
-    let known = state.characters.entry(character_id.to_string()).or_insert(
-        Known { rev: record.rev, local_updated_at: local_updated, picture_rev: 0 },
-    );
+    let known =
+        state
+            .characters
+            .entry(character_id.to_string())
+            .or_insert(Known {
+                rev: record.rev,
+                local_updated_at: local_updated,
+                picture_rev: 0,
+            });
     known.rev = record.rev;
     known.local_updated_at = local_updated;
     known.picture_rev = picture.map(|p| p.rev).unwrap_or(0);
     save_state(conn, &state).await?;
-    Ok(SyncReport { pulled: 1, pushed: 0, conflicts: Vec::new() })
+    Ok(SyncReport {
+        pulled: 1,
+        pushed: 0,
+        conflicts: Vec::new(),
+    })
 }
 
 // --- Bild ------------------------------------------------------------------
@@ -518,8 +604,10 @@ async fn push_picture(
         Push::Conflict => {
             // shortcut: Bilder laufen last-write-wins (das zuletzt schiebende
             // Gerät gewinnt); kein Dialog für ein einzelnes Bild.
-            let current =
-                get_picture(http, url, secret, character_id).await?.map(|p| p.rev).unwrap_or(0);
+            let current = get_picture(http, url, secret, character_id)
+                .await?
+                .map(|p| p.rev)
+                .unwrap_or(0);
             if let Push::Saved(rev) =
                 put_picture(http, url, secret, character_id, current, &data)
                     .await?
@@ -540,7 +628,10 @@ async fn is_picture_dirty(
     conn: &DatabaseConnection,
     character_id: &str,
 ) -> Result<bool, String> {
-    Ok(db::meta_get(conn, &dirty_key(character_id)).await?.as_deref() == Some("1"))
+    Ok(db::meta_get(conn, &dirty_key(character_id))
+        .await?
+        .as_deref()
+        == Some("1"))
 }
 
 async fn clear_picture_dirty(
@@ -596,6 +687,30 @@ async fn get_character(
     response.json().await.map_err(|error| error.to_string())
 }
 
+/// Wie `get_character`, aber `None`, wenn es den Charakter serverseitig nicht gibt.
+async fn get_character_opt(
+    http: &reqwest::Client,
+    url: &str,
+    secret: &str,
+    character_id: &str,
+) -> Result<Option<RemoteRecord>, String> {
+    let response = http
+        .get(format!("{url}/v1/characters/{character_id}"))
+        .bearer_auth(secret)
+        .send()
+        .await
+        .map_err(network_error)?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    if !response.status().is_success() {
+        return Err(server_error(response).await);
+    }
+    Ok(Some(
+        response.json().await.map_err(|error| error.to_string())?,
+    ))
+}
+
 async fn get_picture(
     http: &reqwest::Client,
     url: &str,
@@ -614,7 +729,9 @@ async fn get_picture(
     if !response.status().is_success() {
         return Err(server_error(response).await);
     }
-    Ok(Some(response.json().await.map_err(|error| error.to_string())?))
+    Ok(Some(
+        response.json().await.map_err(|error| error.to_string())?,
+    ))
 }
 
 async fn put_character(
@@ -719,7 +836,11 @@ mod tests {
     }
 
     fn known(rev: i64, local_updated_at: i64) -> Known {
-        Known { rev, local_updated_at, picture_rev: 0 }
+        Known {
+            rev,
+            local_updated_at,
+            picture_rev: 0,
+        }
     }
 
     #[test]

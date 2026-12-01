@@ -1,11 +1,12 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { Notify } from "quasar";
-import type {
-  SyncConflict,
-  SyncDecision,
-  SyncReport,
-  SyncRepository
+import {
+  DEFAULT_AUTO_SYNC_MINUTES,
+  type SyncConflict,
+  type SyncDecision,
+  type SyncReport,
+  type SyncRepository
 } from "@/model/sync";
 import { useCharactersStore } from "@/stores/characters";
 
@@ -24,8 +25,13 @@ export const useSyncStore = defineStore("sync", () => {
   const conflicts = ref<SyncConflict[]>([]);
   const lastPulled = ref(0);
   const lastPushed = ref(0);
+  /** Intervall des laufenden Abgleichs in Minuten (0 = aus). */
+  const intervalMinutes = ref(DEFAULT_AUTO_SYNC_MINUTES);
 
   let deps: SyncDependencies | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  /** Zuletzt gemeldete Konflikte, damit der laufende Abgleich nicht mehrfach meldet. */
+  let notifiedConflicts = "";
 
   const refreshStatus = async () => {
     if (!deps) return;
@@ -38,12 +44,34 @@ export const useSyncStore = defineStore("sync", () => {
     }
   };
 
+  /** Startet den laufenden Abgleich gemäß Intervall (0 = aus). */
+  const scheduleAuto = () => {
+    if (timer) clearInterval(timer);
+    timer = undefined;
+    if (intervalMinutes.value <= 0) return;
+    timer = setInterval(() => {
+      if (configured.value && !busy.value) void now();
+    }, intervalMinutes.value * 60_000);
+  };
+
   const init = (dependencies: SyncDependencies) => {
     deps = dependencies;
-    // Ist der Sync eingerichtet, gleicht die App beim Start automatisch ab.
-    void refreshStatus().then(() => {
+    void refreshStatus().then(async () => {
+      if (!deps) return;
+      intervalMinutes.value = await deps.sync
+        .autoSyncMinutes()
+        .catch(() => DEFAULT_AUTO_SYNC_MINUTES);
+      // Ist der Sync eingerichtet, gleicht die App beim Start automatisch ab.
       if (configured.value) void now();
+      scheduleAuto();
     });
+  };
+
+  /** Ändert das Intervall des laufenden Abgleichs (0 = aus). */
+  const setAutoSyncMinutes = async (minutes: number) => {
+    intervalMinutes.value = Math.max(0, Math.trunc(minutes));
+    if (deps) await deps.sync.setAutoSyncMinutes(intervalMinutes.value);
+    scheduleAuto();
   };
 
   /** Speichert Adresse und Secret; das Secret wird nicht zurückgelesen. */
@@ -59,13 +87,21 @@ export const useSyncStore = defineStore("sync", () => {
     conflicts.value = report.conflicts;
     lastPulled.value = report.pulled;
     lastPushed.value = report.pushed;
-    if (report.conflicts.length > 0) {
+    // Nur neue Konflikte melden — sonst meldet der laufende Abgleich jedes Mal.
+    const signature = report.conflicts
+      .map(conflict => conflict.characterId)
+      .sort()
+      .join(",");
+    if (signature && signature !== notifiedConflicts) {
+      notifiedConflicts = signature;
       Notify.create({
         message:
           "Cloud-Sync: Konflikte gefunden — in den Einstellungen vergleichen und entscheiden.",
         color: "orange-9",
         icon: "mdi-alert"
       });
+    } else if (!signature) {
+      notifiedConflicts = "";
     }
     if (report.pulled > 0) {
       const before = new Set(characters.items.map(entry => entry.id));
@@ -115,6 +151,17 @@ export const useSyncStore = defineStore("sync", () => {
     }
   };
 
+  /** Holt beide Stände eines Charakters für den Vergleich (nur lesend). */
+  const compare = async (characterId: string): Promise<SyncConflict | null> => {
+    if (!deps) return null;
+    try {
+      return await deps.sync.compare(characterId);
+    } catch (cause) {
+      error.value = String(cause);
+      return null;
+    }
+  };
+
   return {
     configured,
     url,
@@ -123,10 +170,13 @@ export const useSyncStore = defineStore("sync", () => {
     conflicts,
     lastPulled,
     lastPushed,
+    intervalMinutes,
     init,
     configure,
     now,
     resolve,
+    compare,
+    setAutoSyncMinutes,
     refreshStatus
   };
 });

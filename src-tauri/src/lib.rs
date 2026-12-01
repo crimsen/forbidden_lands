@@ -96,6 +96,7 @@ pub fn run() {
             sync::sync_status,
             sync::sync_now,
             sync::sync_resolve,
+            sync::sync_compare,
             commands::write_text_file,
             commands::read_text_file
         ])
