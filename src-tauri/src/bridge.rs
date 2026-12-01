@@ -172,6 +172,22 @@ async fn connect_relay(
                     continue;
                 };
                 let kind = value.get("type").and_then(Value::as_str).unwrap_or("");
+                if kind == "peer" {
+                    // Das Relay meldet, ob die Extension da/weg ist: bei Ankunft
+                    // „ready“ senden und den Verbindungsstatus setzen.
+                    let connected = value
+                        .get("connected")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    if connected {
+                        let _ = app.state::<Bridge>().send(
+                            json!({"v": 1, "type": "ready", "appVersion": env!("CARGO_PKG_VERSION")})
+                                .to_string(),
+                        );
+                    }
+                    app.emit("bridge:status", json!({ "connected": connected }))?;
+                    continue;
+                }
                 if kind == "hello" {
                     // Über das Relay ist der Kopplungscode bereits geprüft;
                     // „ready“ geht über den Senderkanal (kein zweiter Borrow).
