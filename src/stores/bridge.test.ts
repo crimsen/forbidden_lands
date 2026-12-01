@@ -37,6 +37,8 @@ const fakeBridge = (): FakeBridge => {
       send: async message => {
         messages.push(message);
       },
+      relayUrl: async () => "",
+      setRelayUrl: async () => {},
       listen: async (message, status) => {
         onMessage = message;
         onStatus = status;

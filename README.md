@@ -222,6 +222,17 @@ Ein Tag `v*` löst die GitHub-Actions-Pipeline aus. Sie baut auf Linux:
 und legt einen Draft-Release an. MSI wird dort nicht gebaut, weil WiX Windows
 voraussetzt.
 
+## Owlbear-Bridge und WSS-Relay
+
+Die App stellt der Owlbear-Rodeo-Extension eine Bridge bereit: lokal auf dem
+Loopback-Port **47823** und zusätzlich **ausgehend** über einen **WSS-Relay**,
+damit die Extension die App auch im Chrome erreicht, der `ws://localhost`
+blockiert. Standard ist
+`wss://owlbear.flaschengeist.dev/bridge/relay` (änderbar unter Einstellungen →
+„WSS-Relay-Adresse“). Der **Kopplungscode** steht ebenfalls in den Einstellungen
+und wird in der Extension eingetragen. Verbindungs-/Relay-Logs landen auf stderr
+und in `bridge.log` im App-Datenverzeichnis.
+
 ## Projektstruktur
 
 - `src/model/` — Regelwerk, Kataloge und Berechnungen (reines TypeScript)

@@ -159,6 +159,9 @@ pub struct CharacterState {
     pub willpower: i64,
     #[serde(default)]
     pub reputation: i64,
+    /// Zusätzlicher Rüstungswert (keine Abnutzung); fehlt in alten Revisionen.
+    #[serde(default)]
+    pub natural_armor: i64,
     pub spellbook: Vec<String>,
     pub notes: String,
     pub money: Money,

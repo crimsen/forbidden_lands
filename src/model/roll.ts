@@ -111,6 +111,34 @@ export const attributeFailures = (
   attribute: string
 ): number => groupBanes(groups, attribute);
 
+/**
+ * Hausregel: Beim Strapazieren bleiben 1en und Erfolge (≥6) stehen; nur der
+ * Rest (2–5) wird neu gewürfelt. Neue Erfolge kommen zu den alten dazu.
+ */
+export const isKeptOnPush = (value: number): boolean =>
+  value === 1 || value >= 6;
+
+/** Die behaltenen Würfel eines Ergebnisses (1en und Erfolge). */
+export const keptOnPush = (groups: DiceGroup[]): DiceGroup[] =>
+  groups
+    .map(group => ({
+      ...group,
+      dice: group.dice.filter(die => isKeptOnPush(die.value))
+    }))
+    .filter(group => group.dice.length > 0);
+
+/** Dice+-Notation der beim Strapazieren neu zu würfelnden Würfel (der Rest). */
+export const pushNotation = (groups: DiceGroup[]): string =>
+  groups
+    .map(group => {
+      const reroll = group.dice.filter(die => !isKeptOnPush(die.value)).length;
+      if (reroll <= 0) return "";
+      const sides = group.diceType ?? "d6";
+      return `${reroll}${sides}#${diceLabel(group.description ?? "Würfel")}`;
+    })
+    .filter(part => part.length > 0)
+    .join(" + ");
+
 /** Schaden auf ein Attribut; mehr als der Attributwert geht nicht. */
 export const applyAttributeDamage = (
   attribute: Attribute,

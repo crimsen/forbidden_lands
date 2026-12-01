@@ -5,6 +5,19 @@
       <ArmorRollButton />
     </div>
 
+    <div class="row items-center no-wrap q-mb-md">
+      <div class="col">Natürliche Rüstung</div>
+      <q-input
+        :model-value="store.naturalArmor"
+        type="number"
+        min="0"
+        dense
+        outlined
+        style="max-width: 96px"
+        @update:model-value="setNaturalArmor"
+      />
+    </div>
+
     <div v-for="part in parts" :key="part" class="q-mb-md">
       <div class="row items-center q-mb-xs">
         <div class="col text-subtitle2">{{ labelFor(part) }}</div>
@@ -160,5 +173,10 @@ const unequip = (part: ArmorPart) => {
 const save = (item: ArmorItem) => {
   store.setArmor(item);
   dialogOpen.value = false;
+};
+
+/** Natürliche Rüstung: positiver Ganzzahlwert, keine Abnutzung. */
+const setNaturalArmor = (value: string | number | null) => {
+  store.naturalArmor = Math.max(0, Math.floor(Number(value) || 0));
 };
 </script>
