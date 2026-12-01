@@ -132,6 +132,7 @@ pub fn spawn_relay(app: AppHandle) {
                 stored.to_string()
             };
             let token = app.state::<Bridge>().token();
+            log::info!("Relay: verbinde mit {url}");
             if let Err(error) = connect_relay(&app, &url, &token).await {
                 log::warn!("Bridge-Relay beendet: {error}");
             }
@@ -515,5 +516,17 @@ mod tests {
         );
 
         client.close(None).await.expect("schließen");
+    }
+
+    /// Braucht Netzwerk: prüft, ob der App-Client (rustls/webpki-roots) das
+    /// Relay-Zertifikat akzeptiert. Lauf: `cargo test relay_tls -- --ignored`.
+    #[tokio::test]
+    #[ignore = "braucht Netzwerk/Relay"]
+    async fn relay_tls_verbindung_klappt() {
+        let url =
+            "wss://owlbear.flaschengeist.dev/bridge/relay?role=host&token=tls-diag";
+        let (socket, response) = connect_async(url).await.expect("Relay TLS");
+        assert_eq!(response.status(), 101);
+        drop(socket);
     }
 }
