@@ -43,6 +43,8 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 futures-util = "0.3.34"
 tokio = { version = "1", features = ["macros", "net", "sync", "time"] }
 tauri-plugin-clipboard-manager = "2"
+# Debug-only für automatisierte Tests über das MCP (siehe lib.rs).
+tauri-plugin-mcp-bridge = "0.13"
 reqwest = { version = "0.12", default-features = false, features = [
   "json",
   "rustls-tls"

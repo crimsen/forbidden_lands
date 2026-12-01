@@ -14,9 +14,19 @@ use db::{portable_base, resolve_data_dir, Db};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_clipboard_manager::init());
+
+    // Debug-only: erlaubt automatisierte Tests über das MCP (nur Loopback).
+    #[cfg(debug_assertions)]
+    let builder = builder.plugin(
+        tauri_plugin_mcp_bridge::Builder::new()
+            .bind_address("127.0.0.1")
+            .build(),
+    );
+
+    builder
         .setup(|app| {
             let dir = resolve_data_dir(
                 std::env::var_os("FORBIDDEN_LANDS_DATA_DIR").map(PathBuf::from),
