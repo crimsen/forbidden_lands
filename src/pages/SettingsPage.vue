@@ -160,7 +160,7 @@
             outline
             color="grey-8"
             label="Vergleichen"
-            @click="compareConflict = conflict"
+            @click="openCompare(conflict)"
           />
           <q-btn
             dense
@@ -173,7 +173,7 @@
             dense
             outline
             color="primary"
-            label="Server übernehmen"
+            label="Cloud übernehmen"
             @click="resolveConflict(conflict.characterId, 'remote')"
           />
         </div>
@@ -184,11 +184,16 @@
       :model-value="compareConflict !== null"
       @hide="compareConflict = null"
     >
-      <q-card style="min-width: 640px; max-width: 90vw">
+      <q-card style="min-width: 680px; max-width: 90vw">
         <q-card-section class="row items-center q-py-sm">
-          <div class="text-subtitle1 col">
-            Vergleich:
-            {{ compareConflict?.name || compareConflict?.characterId }}
+          <div class="col">
+            <div class="text-subtitle1">
+              Vergleich:
+              {{ compareConflict?.name || compareConflict?.characterId }}
+            </div>
+            <div class="text-caption text-grey-7">
+              {{ changedCount }} Unterschiede · links lokal, rechts Cloud
+            </div>
           </div>
           <q-btn
             flat
@@ -196,6 +201,20 @@
             dense
             icon="mdi-close"
             @click="compareConflict = null"
+          />
+        </q-card-section>
+        <q-separator />
+        <q-card-section class="row items-center q-py-sm">
+          <q-btn-toggle
+            v-model="showAll"
+            dense
+            flat
+            no-caps
+            toggle-color="primary"
+            :options="[
+              { label: 'Nur Unterschiede', value: false },
+              { label: 'Alle Felder', value: true }
+            ]"
           />
         </q-card-section>
         <q-separator />
@@ -209,16 +228,24 @@
           <q-markup-table v-else dense flat class="text-left">
             <thead>
               <tr>
-                <th>Feld</th>
-                <th>Lokal</th>
-                <th>Server</th>
+                <th style="width: 40%">Feld</th>
+                <th style="width: 30%">Lokal</th>
+                <th style="width: 30%">Cloud</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in compareRows" :key="row.path">
-                <td class="text-caption text-grey-7">{{ row.path }}</td>
-                <td>{{ row.local }}</td>
-                <td>{{ row.remote }}</td>
+              <tr
+                v-for="row in compareRows"
+                :key="row.path"
+                :class="row.changed ? 'bg-orange-1' : ''"
+              >
+                <td class="text-caption text-grey-8">{{ row.path }}</td>
+                <td :class="row.changed ? 'text-weight-medium' : 'text-grey-5'">
+                  {{ row.local }}
+                </td>
+                <td :class="row.changed ? 'text-weight-medium' : 'text-grey-5'">
+                  {{ row.remote }}
+                </td>
               </tr>
             </tbody>
           </q-markup-table>
@@ -235,7 +262,7 @@
           <q-btn
             flat
             color="primary"
-            label="Server übernehmen"
+            label="Cloud übernehmen"
             :disable="syncBusy"
             @click="decideCompare('remote')"
           />
@@ -364,11 +391,28 @@ const syncUrl = ref("");
 const syncSecret = ref("");
 /** Konflikt, dessen beide Stände gerade verglichen werden (null = zu). */
 const compareConflict = ref<SyncConflict | null>(null);
-const compareRows = computed(() =>
+/** Vergleichsansicht: nur Unterschiede oder alle Felder. */
+const showAll = ref(false);
+const compareAll = computed(() =>
   compareConflict.value
-    ? diffStates(compareConflict.value.local, compareConflict.value.remote)
+    ? diffStates(
+        compareConflict.value.local,
+        compareConflict.value.remote,
+        true
+      )
     : []
 );
+const changedCount = computed(
+  () => compareAll.value.filter(row => row.changed).length
+);
+const compareRows = computed(() =>
+  showAll.value ? compareAll.value : compareAll.value.filter(row => row.changed)
+);
+
+const openCompare = (conflict: SyncConflict) => {
+  showAll.value = false;
+  compareConflict.value = conflict;
+};
 
 watch(syncConfiguredUrl, value => (syncUrl.value = value), { immediate: true });
 

@@ -5,6 +5,8 @@ export interface StateDiff {
   path: string;
   local: string;
   remote: string;
+  /** true, wenn sich der Wert zwischen lokal und Server unterscheidet. */
+  changed: boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -64,10 +66,14 @@ const parse = (json: string): unknown => {
   }
 };
 
-/** Liefert nur die abweichenden Pfade zwischen lokalem und Serverstand. */
+/**
+ * Vergleicht zwei Zustände Pfad für Pfad. Standardmäßig nur die abweichenden
+ * Felder; mit `includeUnchanged` alle (für die Umschaltung „Alle Felder“).
+ */
 export const diffStates = (
   localJson: string,
-  remoteJson: string
+  remoteJson: string,
+  includeUnchanged = false
 ): StateDiff[] => {
   const local = new Map<string, string>();
   const remote = new Map<string, string>();
@@ -76,10 +82,11 @@ export const diffStates = (
 
   const paths = [...new Set([...local.keys(), ...remote.keys()])].sort();
   return paths
-    .filter(path => local.get(path) !== remote.get(path))
     .map(path => ({
       path,
       local: local.has(path) ? (local.get(path) ?? "") : "–",
-      remote: remote.has(path) ? (remote.get(path) ?? "") : "–"
-    }));
+      remote: remote.has(path) ? (remote.get(path) ?? "") : "–",
+      changed: local.get(path) !== remote.get(path)
+    }))
+    .filter(row => includeUnchanged || row.changed);
 };

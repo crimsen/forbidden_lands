@@ -197,6 +197,56 @@ async fn conflict_entry(
     })
 }
 
+/// Trägt einen Konflikt genau einmal ein (der Ziehen- und der Schieben-Zweig
+/// können denselben Charakter melden) und merkt die ID.
+#[allow(clippy::too_many_arguments)]
+async fn record_conflict(
+    conn: &DatabaseConnection,
+    http: &reqwest::Client,
+    url: &str,
+    secret: &str,
+    character_id: &str,
+    name: &str,
+    conflicts: &mut HashSet<String>,
+    report: &mut SyncReport,
+) -> Result<(), String> {
+    if conflicts.insert(character_id.to_string()) {
+        report.conflicts.push(
+            conflict_entry(conn, http, url, secret, character_id, name).await?,
+        );
+    }
+    Ok(())
+}
+
+/// Schreibt den Abgleichstand nach dem Ziehen fort. Konflikte bleiben
+/// unangetastet: ihr `rev` bleibt der alte Stand, damit der Schieben-Zweig sie
+/// erneut erkennt (kein stilles Überschreiben) und der nächste Abgleich weiter
+/// zieht, bis der Nutzer entschieden hat.
+fn reconcile_known(
+    state: &mut SyncState,
+    remote: &[RemoteSummary],
+    imported: &HashSet<String>,
+    conflicts: &HashSet<String>,
+    local_after: &HashMap<String, i64>,
+) {
+    for entry in remote {
+        if conflicts.contains(&entry.id) {
+            continue;
+        }
+        let known = state.characters.entry(entry.id.clone()).or_insert(Known {
+            rev: entry.rev,
+            local_updated_at: 0,
+            picture_rev: 0,
+        });
+        known.rev = entry.rev;
+        if imported.contains(&entry.id) {
+            known.local_updated_at =
+                local_after.get(&entry.id).copied().unwrap_or(0);
+            known.picture_rev = entry.picture_rev.unwrap_or(0);
+        }
+    }
+}
+
 async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
     let (url, secret) = config(conn).await?;
     let http = reqwest::Client::new();
@@ -212,6 +262,7 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
 
     // --- Ziehen: Serveränderungen übernehmen ---
     let mut imported: HashSet<String> = HashSet::new();
+    let mut conflicts: HashSet<String> = HashSet::new();
     for entry in &remote {
         let known = state.characters.get(&entry.id).cloned();
         let remote_changed =
@@ -231,12 +282,11 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
                     .as_ref()
                     .map_or(true, |k| k.local_updated_at != local_updated);
                 if local_changed {
-                    report.conflicts.push(
-                        conflict_entry(
-                            conn, &http, &url, &secret, &entry.id, &entry.name,
-                        )
-                        .await?,
-                    );
+                    record_conflict(
+                        conn, &http, &url, &secret, &entry.id, &entry.name,
+                        &mut conflicts, &mut report,
+                    )
+                    .await?;
                 } else {
                     import_remote(conn, &http, &url, &secret, entry).await?;
                     imported.insert(entry.id.clone());
@@ -252,18 +302,7 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
         .into_iter()
         .map(|row| (row.id, row.updated_at))
         .collect();
-    for entry in &remote {
-        let known = state
-            .characters
-            .entry(entry.id.clone())
-            .or_insert(Known { rev: entry.rev, local_updated_at: 0, picture_rev: 0 });
-        known.rev = entry.rev;
-        if imported.contains(&entry.id) {
-            known.local_updated_at =
-                local_after.get(&entry.id).copied().unwrap_or(0);
-            known.picture_rev = entry.picture_rev.unwrap_or(0);
-        }
-    }
+    reconcile_known(&mut state, &remote, &imported, &conflicts, &local_after);
 
     // --- Schieben: lokale Änderungen hochladen ---
     for local in db::list_characters(conn).await? {
@@ -278,12 +317,11 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
         let base = known.as_ref().map(|k| k.rev).unwrap_or(0);
         if let Some(entry) = remote.iter().find(|r| r.id == local.id) {
             if entry.rev != base {
-                report.conflicts.push(
-                    conflict_entry(
-                        conn, &http, &url, &secret, &local.id, &local.name,
-                    )
-                    .await?,
-                );
+                record_conflict(
+                    conn, &http, &url, &secret, &local.id, &local.name,
+                    &mut conflicts, &mut report,
+                )
+                .await?;
                 continue;
             }
         }
@@ -310,12 +348,11 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
                 report.pushed += 1;
             }
             Push::Conflict => {
-                report.conflicts.push(
-                    conflict_entry(
-                        conn, &http, &url, &secret, &local.id, &local.name,
-                    )
-                    .await?,
-                );
+                record_conflict(
+                    conn, &http, &url, &secret, &local.id, &local.name,
+                    &mut conflicts, &mut report,
+                )
+                .await?;
             }
         }
     }
@@ -665,4 +702,76 @@ async fn save_state(
     let json =
         serde_json::to_string(state).map_err(|error| error.to_string())?;
     db::save_setting(conn, SETTING_STATE, &json).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn summary(id: &str, rev: i64) -> RemoteSummary {
+        RemoteSummary {
+            id: id.to_string(),
+            name: "Anna".into(),
+            rev,
+            deleted: false,
+            picture_rev: None,
+        }
+    }
+
+    fn known(rev: i64, local_updated_at: i64) -> Known {
+        Known { rev, local_updated_at, picture_rev: 0 }
+    }
+
+    #[test]
+    fn konflikt_behaelt_den_alten_stand() {
+        let mut state = SyncState::default();
+        state.characters.insert("c".into(), known(3, 100));
+        let conflicts: HashSet<String> = ["c".to_string()].into();
+
+        reconcile_known(
+            &mut state,
+            &[summary("c", 5)],
+            &HashSet::new(),
+            &conflicts,
+            &HashMap::new(),
+        );
+
+        // Der Serverstand (5) darf den Konflikt nicht verschwinden lassen.
+        assert_eq!(state.characters["c"].rev, 3);
+        assert_eq!(state.characters["c"].local_updated_at, 100);
+    }
+
+    #[test]
+    fn importierter_stand_wird_fortgeschrieben() {
+        let mut state = SyncState::default();
+        let imported: HashSet<String> = ["c".to_string()].into();
+        let mut local_after = HashMap::new();
+        local_after.insert("c".to_string(), 777);
+
+        reconcile_known(
+            &mut state,
+            &[summary("c", 5)],
+            &imported,
+            &HashSet::new(),
+            &local_after,
+        );
+
+        assert_eq!(state.characters["c"].rev, 5);
+        assert_eq!(state.characters["c"].local_updated_at, 777);
+    }
+
+    #[test]
+    fn unbekannter_stand_wird_angelegt() {
+        let mut state = SyncState::default();
+        reconcile_known(
+            &mut state,
+            &[summary("neu", 2)],
+            &HashSet::new(),
+            &HashSet::new(),
+            &HashMap::new(),
+        );
+
+        assert_eq!(state.characters["neu"].rev, 2);
+        assert_eq!(state.characters["neu"].local_updated_at, 0);
+    }
 }
