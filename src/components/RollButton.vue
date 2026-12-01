@@ -203,8 +203,17 @@
 
       <q-card-section v-else-if="result" class="q-pt-none">
         <div class="text-subtitle2">Erfolge: {{ successes }}</div>
+        <template v-if="selectedWeapon">
+          <div class="text-body2"
+            >Basisschaden: {{ selectedWeapon.damage }}</div
+          >
+          <div class="text-body2">
+            Schaden: {{ selectedWeapon.damage }} + {{ successes }} =
+            {{ selectedWeapon.damage + successes }}
+          </div>
+        </template>
         <div
-          v-for="(group, index) in result.groups"
+          v-for="(group, index) in poolGroups"
           :key="index"
           class="text-body2"
         >
@@ -214,29 +223,19 @@
             → {{ groupSuccesses(group) }} Erfolge
           </span>
         </div>
-        <div
-          v-if="pushCount > 0 && appliedFailures > 0"
-          class="text-caption text-grey-6"
-        >
-          Attributschaden bereits verrechnet: {{ appliedFailures }} Schaden ·
-          +{{ appliedFailures }}
+        <div v-if="appliedFailuresTotal > 0" class="text-caption text-grey-6">
+          Attributschaden bereits verrechnet: {{ appliedFailuresTotal }} Schaden
+          · +{{ appliedFailuresTotal }}
           WP
         </div>
         <div v-if="canPush" class="q-mt-sm">
-          <div
-            v-if="pushCount === 0 && failures > 0"
-            class="text-caption text-grey-6"
-          >
-            {{ failures }} Attributschaden · +{{ failures }} WP ·
-            {{ failures }} Attributwürfel weniger
+          <div v-if="newFailures > 0" class="text-caption text-grey-6">
+            {{ newFailures }} Attributschaden · +{{ newFailures }} WP
           </div>
           <q-btn outline color="primary" :label="pushLabel" @click="push" />
         </div>
-        <div
-          v-else-if="successes === 0 && !general"
-          class="text-caption text-grey-6"
-        >
-          Kein weiterer Wurf ohne Strapazieren.
+        <div v-else class="text-caption text-grey-6">
+          Kein weiterer Wurf möglich.
         </div>
       </q-card-section>
 
@@ -265,6 +264,7 @@
 import { computed, ref, watch } from "vue";
 import {
   ROLL_TARGETS,
+  type DiceGroup,
   type DiceResult,
   type RollMessage
 } from "@/model/bridge";
@@ -276,6 +276,8 @@ import {
   countSuccesses,
   groupSuccesses,
   isArtifactGroup,
+  keptOnPush,
+  pushNotation,
   rollNotation,
   type ArtifactDie
 } from "@/model/roll";
@@ -352,25 +354,34 @@ const loading = ref(false);
 const result = ref<DiceResult | null>(null);
 const notice = ref("");
 const pushCount = ref(0);
-/** Tatsächlich angerechnete Attribut-1en (nicht die des neuen Wurfs). */
-const appliedFailures = ref(0);
+/** Beim Strapazieren behaltene Würfel (1en und Erfolge ≥6). */
+const keptDice = ref<DiceGroup[]>([]);
+/** Bereits angerechnete Attribut-1en (damit 1en nicht doppelt zählen). */
+const appliedFailuresTotal = ref(0);
 
-const successes = computed(() =>
-  result.value ? countSuccesses(result.value.groups) : 0
-);
+/** Behaltene + neu gewürfelte Würfel des laufenden Wurfs. */
+const poolGroups = computed<DiceGroup[]>(() => [
+  ...keptDice.value,
+  ...(result.value?.groups ?? [])
+]);
+
+const successes = computed(() => countSuccesses(poolGroups.value));
 
 const failures = computed(() =>
-  result.value
-    ? attributeFailures(result.value.groups, damageAttribute.value)
-    : 0
+  attributeFailures(poolGroups.value, damageAttribute.value)
 );
 
-// Erster Push frei; Zwerge dürfen mit 1 WP pro weiterem Versuch erneut.
+/** Noch nicht verrechnete 1en (die neuen seit dem letzten Push). */
+const newFailures = computed(() =>
+  Math.max(0, failures.value - appliedFailuresTotal.value)
+);
+
+// Hausregel: Strapazieren ist immer möglich; erster Push frei, danach 1 WP –
+// und nur Zwerge (WP-Grenze bleibt).
 const canPush = computed(
   () =>
     !!result.value &&
     !loading.value &&
-    successes.value === 0 &&
     (pushCount.value === 0 ||
       (character.kin === "Zwerge" && character.willpower > 0))
 );
@@ -420,10 +431,8 @@ const canRoll = computed(
 );
 
 const show = () => {
-  attributeDice.value = Math.max(
-    0,
-    (props.attributeValue ?? 0) - (props.attributeHealth ?? 0)
-  );
+  // Hausregel: Attributschaden senkt die Würfelzahl nicht.
+  attributeDice.value = Math.max(0, props.attributeValue ?? 0);
   skillDice.value = Math.max(0, props.skillValue ?? 0);
   weaponDice.value = 0;
   weaponId.value = "";
@@ -435,59 +444,59 @@ const show = () => {
   result.value = null;
   notice.value = "";
   pushCount.value = 0;
-  appliedFailures.value = 0;
+  keptDice.value = [];
+  appliedFailuresTotal.value = 0;
   open.value = true;
 };
 
-/** Attribut-1en verrechnen: Schaden, WP und weniger Attributwürfel. */
-const applyFailures = () => {
-  const damage = failures.value;
-  appliedFailures.value = damage;
+/** Attribut-1en verrechnen: Schaden und WP (Hausregel: keine Würfel weniger). */
+const applyNewFailures = () => {
+  const damage = newFailures.value;
   if (damage > 0) {
     const attribute = character.attributes[damageAttribute.value];
     if (attribute) applyAttributeDamage(attribute, damage);
     character.gainWillpower(damage);
   }
-  attributeDice.value = Math.max(0, attributeDice.value - damage);
+  appliedFailuresTotal.value = failures.value;
   return damage;
 };
 
-const push = () => {
-  if (!canPush.value) return;
-  if (pushCount.value > 0) character.spendWillpower(1);
-  // Ein strapazierter Wurf hat seine 1en schon beim Eintreffen verrechnet.
-  if (pushCount.value === 0) applyFailures();
-  pushCount.value++;
-  result.value = null;
-  notice.value = "";
-};
-
-const submit = async () => {
+/** Würfelt die übergebene Notation und zeigt das Ergebnis. */
+const performRoll = async (notationText: string) => {
   loading.value = true;
   result.value = null;
   notice.value = "";
   const message: RollMessage | null = await bridge.roll(
-    notation.value,
+    notationText,
     rollLabel.value,
     bridge.target
   );
   loading.value = false;
-  console.log("[roll] Antwort", JSON.stringify(message, null, 2));
   if (!message) {
     notice.value = bridge.error || "Der Wurf ist fehlgeschlagen.";
     return;
   }
-  const rolled = message.result?.result ?? null;
-  result.value = rolled;
-  console.log("[roll] Ergebnis", rolled);
-  if (!rolled) {
-    notice.value = "Die Antwort enthielt kein Ergebnis.";
-    return;
-  }
-  // Ein strapazierter Wurf zählt seine Attribut-1en sofort.
-  if (pushCount.value > 0) {
-    console.log("[roll] Schaden verrechnet", applyFailures());
-  }
+  result.value = message.result?.result ?? null;
+  if (!result.value) notice.value = "Die Antwort enthielt kein Ergebnis.";
+};
+
+/** Strapazieren: 1en verrechnen, nur den Rest neu würfeln, Erfolge addieren. */
+const push = async () => {
+  if (!canPush.value) return;
+  if (pushCount.value > 0) character.spendWillpower(1);
+  applyNewFailures();
+  const next = pushNotation(poolGroups.value);
+  keptDice.value = keptOnPush(poolGroups.value);
+  pushCount.value++;
+  if (next) await performRoll(next);
+  else result.value = null;
+};
+
+const submit = async () => {
+  pushCount.value = 0;
+  keptDice.value = [];
+  appliedFailuresTotal.value = 0;
+  await performRoll(notation.value);
 };
 </script>
 

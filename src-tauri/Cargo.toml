@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.1.0"
+version = "1.1.1"
 description = "Digitaler Charakterbogen für Verbotene Lande"
 authors = ["you"]
 license = ""
@@ -34,7 +34,12 @@ sea-orm-migration = { version = "2", default-features = false, features = [
   "runtime-tokio"
 ] }
 uuid = { version = "1", features = ["v4"] }
-tokio-tungstenite = "0.30.0"
+tokio-tungstenite = { version = "0.30.0", features = [
+  "rustls-tls-webpki-roots"
+] }
+# rustls braucht genau einen Crypto-Provider; tokio-tungstenite bringt keinen mit
+# → ohne 'ring' panicen wss://-Verbindungen beim Aufbau.
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 futures-util = "0.3.34"
 tokio = { version = "1", features = ["macros", "net", "sync", "time"] }
 tauri-plugin-clipboard-manager = "2"

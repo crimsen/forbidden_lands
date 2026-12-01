@@ -26,6 +26,8 @@ export interface CharacterState {
   mounts: MountState[];
   willpower: number;
   reputation: number;
+  /** Zusätzlicher Rüstungswert ohne Abnutzung und ohne Körperteil-Bezug. */
+  naturalArmor: number;
   spellbook: string[];
   notes: string;
   money: Money;

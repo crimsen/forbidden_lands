@@ -9,6 +9,8 @@ import {
   groupBanes,
   groupSuccesses,
   isArtifactGroup,
+  keptOnPush,
+  pushNotation,
   rollNotation,
   tableRollValue
 } from "./roll";
@@ -194,5 +196,42 @@ describe("applyAttributeDamage", () => {
 
     expect(attribute.health).toBe(3);
     expect(attribute.value).toBe(3);
+  });
+});
+
+describe("keptOnPush", () => {
+  it("keeps ones and successes, drops the rest", () => {
+    const kept = keptOnPush([group("Stärke", 1, 2, 3, 4, 5, 6)]);
+
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.dice.map(die => die.value)).toEqual([1, 6]);
+  });
+
+  it("drops groups without kept dice", () => {
+    expect(keptOnPush([group("Nahkampf", 2, 3, 4, 5)])).toEqual([]);
+  });
+});
+
+describe("pushNotation", () => {
+  it("re-rolls only the dice that are neither 1 nor success", () => {
+    expect(pushNotation([group("Stärke", 1, 2, 3, 4, 5, 6)])).toBe(
+      "4d6#Stärke"
+    );
+  });
+
+  it("uses the dice type of the group", () => {
+    const artifact: DiceGroup = {
+      description: "Artefakt W8",
+      diceType: "d8",
+      diceModel: "W8",
+      dice: [1, 2, 6].map(value => ({ value })),
+      total: 9
+    };
+
+    expect(pushNotation([artifact])).toBe("1d8#Artefakt W8");
+  });
+
+  it("returns an empty notation when nothing can be re-rolled", () => {
+    expect(pushNotation([group("Stärke", 1, 6)])).toBe("");
   });
 });

@@ -18,20 +18,33 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
-            }
-
             let dir = resolve_data_dir(
                 std::env::var_os("FORBIDDEN_LANDS_DATA_DIR").map(PathBuf::from),
                 portable_base(),
                 app.path().app_data_dir()?,
             );
             std::fs::create_dir_all(&dir)?;
+
+            // Logs immer schreiben (auch im Release): Konsole und eine Datei
+            // neben der Datenbank, damit man die Relay-Verbindung nachvollziehen
+            // kann.
+            app.handle().plugin(
+                tauri_plugin_log::Builder::default()
+                    .level(log::LevelFilter::Info)
+                    .targets([
+                        tauri_plugin_log::Target::new(
+                            tauri_plugin_log::TargetKind::Stdout,
+                        ),
+                        tauri_plugin_log::Target::new(
+                            tauri_plugin_log::TargetKind::Folder {
+                                path: dir.clone(),
+                                file_name: Some("bridge.log".to_string()),
+                            },
+                        ),
+                    ])
+                    .build(),
+            )?;
+
             let connection = tauri::async_runtime::block_on(db::connect(
                 &dir.join("forbidden-lands.db"),
             ))?;
@@ -45,6 +58,7 @@ pub fn run() {
 
             app.manage(bridge::Bridge::new(token));
             bridge::spawn(app.handle().clone());
+            bridge::spawn_relay(app.handle().clone());
 
             Ok(())
         })

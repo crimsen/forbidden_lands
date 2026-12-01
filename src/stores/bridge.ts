@@ -5,6 +5,7 @@ import {
   rollTargetOf,
   type BridgeMessage,
   type BridgeRepository,
+  type DiceGroup,
   type DiceResult,
   type RollTarget
 } from "@/model/bridge";
@@ -13,7 +14,8 @@ import { buildCharacterView } from "@/model/characterView";
 import {
   EVENT_ROLL,
   applyAttributeDamage,
-  groupSuccesses,
+  keptOnPush,
+  pushNotation,
   rollNotation,
   type ArtifactDie,
   type RollArtifact
@@ -43,16 +45,22 @@ const ROLL_TIMEOUT_MS = 30_000;
 /** Sammelt schnelle Änderungen, bevor der Charakter gepusht wird. */
 const PUSH_DELAY_MS = 300;
 
+/** Standard-Relay; muss zu `DEFAULT_RELAY_URL` in `src-tauri/src/bridge.rs` passen. */
+const DEFAULT_RELAY_URL = "wss://owlbear.flaschengeist.dev/bridge/relay";
+
 /** Laufender Wurf der Extension; die App wertet ihn aus. */
 interface RollContext {
   requestId: string;
   kind: "check" | "armor" | "consumable" | "event";
   params: Record<string, unknown>;
   target: RollTarget;
-  attributeDice: number;
   pushCount: number;
   lastFailures: number;
   appliedFailures: number;
+  /** Beim Strapazieren behaltene Würfel (1en und Erfolge). */
+  kept: DiceGroup[];
+  /** Aktueller Würfelpool (behaltene + zuletzt gewürfelte). */
+  lastPool: DiceGroup[];
   lastEvaluation?: RollEvaluation;
 }
 
@@ -90,6 +98,8 @@ export const useBridgeStore = defineStore("bridge", () => {
   const error = ref("");
   /** Kopplungscode für die Extension (in den Einstellungen sichtbar). */
   const pairingCode = ref("");
+  /** WSS-Relay-Adresse der Bridge (leer = nur lokal). */
+  const relayUrl = ref("");
   /** Zuletzt gewählte Wurfauswertung aus der Extension (Anzeige/Diagnose). */
   const lastEvaluation = ref<RollEvaluation | null>(null);
   /** Zuletzt gewähltes Wurfziel; gilt für alle Dialoge dieser Sitzung. */
@@ -191,7 +201,10 @@ export const useBridgeStore = defineStore("bridge", () => {
       const entries = character.characterGear.armor.filter(row =>
         ids.includes(row.id)
       );
-      notation = armorRollNotation(entries.map(row => row.data));
+      notation = armorRollNotation(
+        entries.map(row => row.data),
+        character.naturalArmor
+      );
       label = "Rüstungswurf";
     } else if (kind === "consumable") {
       const entry = character.characterGear.consumables.find(
@@ -221,10 +234,11 @@ export const useBridgeStore = defineStore("bridge", () => {
       kind: kind as RollContext["kind"],
       params,
       target: rollTarget,
-      attributeDice,
       pushCount: 0,
       lastFailures: 0,
-      appliedFailures: 0
+      appliedFailures: 0,
+      kept: [],
+      lastPool: []
     };
     try {
       const id = await deps.bridge.roll(notation, label, rollTarget);
@@ -266,27 +280,28 @@ export const useBridgeStore = defineStore("bridge", () => {
 
     let evaluation: RollEvaluation;
     if (context.kind === "check") {
-      const successes = diceResult.groups.reduce(
-        (sum, group) => sum + groupSuccesses(group),
-        0
-      );
+      const pool = [...context.kept, ...diceResult.groups];
+      context.lastPool = pool;
+      // Hausregel: Strapazieren ist immer möglich (WP-Grenze bleibt).
       const canPush =
-        successes === 0 &&
-        (context.pushCount === 0 ||
-          (character.kin === "Zwerge" && character.willpower > 0));
-      evaluation = evaluateCheck(diceResult, {
-        label:
-          str(context.params.label) ||
-          (context.params.free === true ? "Freier Wurf" : "Wurf"),
-        attribute: str(context.params.attribute) || "Attribut",
-        appliedFailures: context.appliedFailures,
-        canPush,
-        pushLabel:
-          context.pushCount === 0
-            ? "Strapazieren"
-            : "Erneut strapazieren (1 WP)",
-        pushCount: context.pushCount
-      });
+        context.pushCount === 0 ||
+        (character.kin === "Zwerge" && character.willpower > 0);
+      evaluation = evaluateCheck(
+        { ...diceResult, groups: pool },
+        {
+          label:
+            str(context.params.label) ||
+            (context.params.free === true ? "Freier Wurf" : "Wurf"),
+          attribute: str(context.params.attribute) || "Attribut",
+          appliedFailures: context.appliedFailures,
+          canPush,
+          pushLabel:
+            context.pushCount === 0
+              ? "Strapazieren"
+              : "Erneut strapazieren (1 WP)",
+          pushCount: context.pushCount
+        }
+      );
       context.lastFailures = evaluation.failures;
     } else if (context.kind === "armor") {
       const ids = Array.isArray(context.params.armorIds)
@@ -321,7 +336,8 @@ export const useBridgeStore = defineStore("bridge", () => {
     sendEvaluation(context.requestId, evaluation);
   };
 
-  /** Strapazieren: 1en verrechnen, Würfel senken, erneut würfeln. */
+  /** Strapazieren: neue 1en verrechnen, nur den Rest neu würfeln und die
+   *  Erfolge addieren (Hausregel: 1en und Erfolge bleiben stehen). */
   const pushRoll = async (message: BridgeMessage) => {
     if (!deps) return;
     const requestId = str(message.requestId);
@@ -329,32 +345,26 @@ export const useBridgeStore = defineStore("bridge", () => {
     if (!context || context.kind !== "check") return;
 
     if (context.pushCount > 0) character.spendWillpower(1);
-    if (context.pushCount === 0) {
-      const failures = context.lastFailures;
-      context.appliedFailures = failures;
-      if (failures > 0) {
-        const attribute = character.attributes[str(context.params.attribute)];
-        if (attribute) applyAttributeDamage(attribute, failures);
-        character.gainWillpower(failures);
-        context.attributeDice = Math.max(0, context.attributeDice - failures);
-      }
+    const newFailures = Math.max(
+      0,
+      context.lastFailures - context.appliedFailures
+    );
+    if (newFailures > 0) {
+      const attribute = character.attributes[str(context.params.attribute)];
+      if (attribute) applyAttributeDamage(attribute, newFailures);
+      character.gainWillpower(newFailures);
     }
+    context.appliedFailures = context.lastFailures;
+    context.kept = keptOnPush(context.lastPool);
     context.pushCount += 1;
 
-    const skillDice = num(context.params.skillDice);
-    const notation = rollNotation({
-      attributeDice: context.attributeDice,
-      attribute: str(context.params.attribute) || "Attribut",
-      skillDice,
-      skill:
-        optionalStr(context.params.skill) ??
-        (context.params.free === true && skillDice > 0
-          ? "Fertigkeit"
-          : undefined),
-      weaponDice: num(context.params.weaponDice),
-      weapon: optionalStr(context.params.weapon),
-      artifacts: artifactParams(context.params.artifacts)
-    });
+    const notation = pushNotation(context.lastPool);
+    if (!notation) {
+      if (context.lastEvaluation)
+        sendEvaluation(requestId, context.lastEvaluation);
+      else sendEvaluation(requestId, null, "Keine Würfel zum Strapazieren.");
+      return;
+    }
     try {
       const id = await deps.bridge.roll(
         notation,
@@ -408,6 +418,10 @@ export const useBridgeStore = defineStore("bridge", () => {
       .token()
       .then(value => (pairingCode.value = value))
       .catch(() => (pairingCode.value = ""));
+    void deps.bridge
+      .relayUrl()
+      .then(value => (relayUrl.value = value?.trim() || DEFAULT_RELAY_URL))
+      .catch(() => (relayUrl.value = DEFAULT_RELAY_URL));
     void deps.bridge
       .listen(
         message => {
@@ -536,15 +550,23 @@ export const useBridgeStore = defineStore("bridge", () => {
     return token;
   };
 
+  /** Setzt die WSS-Relay-Adresse (leer schaltet den Relay ab). */
+  const setRelayUrl = async (url: string): Promise<void> => {
+    relayUrl.value = url.trim();
+    await deps?.bridge.setRelayUrl(relayUrl.value);
+  };
+
   return {
     connected,
     last,
     error,
     pairingCode,
+    relayUrl,
     lastEvaluation,
     target,
     init,
     regenerate,
+    setRelayUrl,
     roll
   };
 });

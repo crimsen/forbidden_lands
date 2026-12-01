@@ -14,6 +14,10 @@ describe("armorDice", () => {
     expect(armorDice([piece(2), piece(3), piece(1)])).toBe(6);
   });
 
+  it("adds natural armor", () => {
+    expect(armorDice([piece(2)], 3)).toBe(5);
+  });
+
   it("is zero without armor", () => {
     expect(armorDice([])).toBe(0);
   });
@@ -47,6 +51,17 @@ describe("armorRollNotation", () => {
     expect(armorRollNotation([{ ...blankArmor("Körper"), rating: 0 }])).toBe(
       ""
     );
+  });
+
+  it("adds natural armor as its own group", () => {
+    const pieces = [
+      { ...blankArmor("Körper"), name: "Lederrüstung", rating: 2 }
+    ];
+
+    expect(armorRollNotation(pieces, 3)).toBe(
+      "2d6{R}#Lederrüstung + 3d6{R}#Natürliche Rüstung"
+    );
+    expect(armorRollNotation([], 2)).toBe("2d6{R}#Natürliche Rüstung");
   });
 });
 

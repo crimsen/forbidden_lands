@@ -82,9 +82,11 @@ export const ARMOR_ITEMS: ArmorItem[] = [
   armor("Schild, groß", "Schild", 2, "–", 15, "Unüblich")
 ];
 
-/** Würfelanzahl eines Rüstungswurfs: Summe der Rüstungswerte der Teile. */
-export const armorDice = (armors: ArmorItem[]): number =>
-  armors.reduce((total, armor) => total + armor.rating, 0);
+/** Würfelanzahl eines Rüstungswurfs: Summe der Rüstungswerte plus natürliche
+ *  Rüstung (kein Körperteil, keine Abnutzung). */
+export const armorDice = (armors: ArmorItem[], naturalArmor = 0): number =>
+  armors.reduce((total, armor) => total + armor.rating, 0) +
+  Math.max(0, naturalArmor);
 
 /** Schaden auf Stärke nach dem Rüstungswurf; nie negativ. */
 export const damageAfterArmor = (damage: number, absorbed: number): number =>
@@ -92,12 +94,18 @@ export const damageAfterArmor = (damage: number, absorbed: number): number =>
 
 /** Dice+-Notation des Rüstungswurfs: eine Gruppe je Teil, damit die 1en der
  *  jeweiligen Rüstung zugeordnet werden können, z. B.
- *  `2d6{R}#Lederrüstung + 2d6{R}#Helm offen`. */
-export const armorRollNotation = (armors: ArmorItem[]): string =>
-  armors
+ *  `2d6{R}#Lederrüstung + 2d6{R}#Helm offen`. Die natürliche Rüstung ist eine
+ *  eigene, nicht abnutzende Gruppe. */
+export const armorRollNotation = (
+  armors: ArmorItem[],
+  naturalArmor = 0
+): string => {
+  const parts = armors
     .filter(armor => armor.rating > 0)
-    .map(armor => `${armor.rating}d6{R}#${diceLabel(armor.name)}`)
-    .join(" + ");
+    .map(armor => `${armor.rating}d6{R}#${diceLabel(armor.name)}`);
+  if (naturalArmor > 0) parts.push(`${naturalArmor}d6{R}#Natürliche Rüstung`);
+  return parts.join(" + ");
+};
 
 /** Rüstungswert nach Abnutzung; nie negativ. */
 export const degradeArmorRating = (rating: number, amount: number): number =>

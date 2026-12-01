@@ -74,6 +74,10 @@ export const createTauriBridgeRepository = (): BridgeRepository => ({
   roll: (notation, label, target) =>
     invoke<string>("bridge_roll", { notation, label, target }),
   send: message => invoke<void>("bridge_send", { message }),
+  relayUrl: () =>
+    invoke<string | null>("load_setting", { key: "bridge_relay_url" }),
+  setRelayUrl: url =>
+    invoke<void>("save_setting", { key: "bridge_relay_url", value: url }),
   listen: async (onMessage, onStatus) => {
     await listen<BridgeMessage>("bridge:message", event =>
       onMessage(event.payload)

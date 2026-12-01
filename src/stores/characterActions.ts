@@ -247,6 +247,11 @@ export const applyCharacterAction = (
       return true;
     }
 
+    case "armor.setNatural": {
+      store.naturalArmor = Math.max(0, Math.trunc(num(args.value)));
+      return true;
+    }
+
     case "item.add": {
       if (!isRecord(args.item)) return false;
       const item = args.item as unknown as GearItem;

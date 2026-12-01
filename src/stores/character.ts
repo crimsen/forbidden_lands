@@ -96,6 +96,7 @@ export const useCharacterStore = defineStore("character", () => {
 
   const willpower = ref(0);
   const reputation = ref(0);
+  const naturalArmor = ref(0);
   const spellbook = ref<string[]>([]);
   const notes = ref("");
   const money = ref({ gold: 0, silver: 0, copper: 0 });
@@ -121,6 +122,7 @@ export const useCharacterStore = defineStore("character", () => {
     mounts.value = [];
     willpower.value = 0;
     reputation.value = 0;
+    naturalArmor.value = 0;
     spellbook.value = [];
     notes.value = "";
     money.value = { gold: 0, silver: 0, copper: 0 };
@@ -619,6 +621,7 @@ export const useCharacterStore = defineStore("character", () => {
     mounts,
     willpower,
     reputation,
+    naturalArmor,
     spellbook,
     notes,
     money,

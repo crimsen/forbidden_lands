@@ -95,6 +95,7 @@ const state = (): CharacterState => ({
   ],
   willpower: 0,
   reputation: 0,
+  naturalArmor: 0,
   spellbook: [],
   notes: "",
   money: { gold: 0, silver: 0, copper: 0 },
@@ -114,8 +115,8 @@ describe("buildCharacterView", () => {
     expect(groups).toContain("consumable");
 
     const strength = view.rolls.find(roll => roll.id === "attribute:Stärke");
-    // Attributwürfel = Wert − Schaden = 3 − 1 = 2.
-    expect(strength?.notation).toContain("2d6{A}#Stärke");
+    // Hausregel: Attributschaden senkt die Würfelzahl nicht → Wert = 3.
+    expect(strength?.notation).toContain("3d6{A}#Stärke");
 
     const consumable = view.rolls.find(roll => roll.group === "consumable");
     expect(consumable?.params).toEqual({ kind: "consumable", refId: "c1" });
@@ -131,7 +132,7 @@ describe("buildCharacterView", () => {
   it("liefert Waffenoptionen", () => {
     const view = buildCharacterView(state(), seedRuleset());
     expect(view.derived.weaponOptions).toEqual([
-      { id: "w1", name: "Schwert", label: "Schwert (+2)", dice: 2 }
+      { id: "w1", name: "Schwert", label: "Schwert (+2)", dice: 2, damage: 2 }
     ]);
   });
 
