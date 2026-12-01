@@ -158,6 +158,13 @@
           <q-btn
             dense
             outline
+            color="grey-8"
+            label="Vergleichen"
+            @click="compareConflict = conflict"
+          />
+          <q-btn
+            dense
+            outline
             color="primary"
             label="Lokal behalten"
             @click="resolveConflict(conflict.characterId, 'local')"
@@ -172,6 +179,69 @@
         </div>
       </div>
     </q-card>
+
+    <q-dialog
+      :model-value="compareConflict !== null"
+      @hide="compareConflict = null"
+    >
+      <q-card style="min-width: 640px; max-width: 90vw">
+        <q-card-section class="row items-center q-py-sm">
+          <div class="text-subtitle1 col">
+            Vergleich:
+            {{ compareConflict?.name || compareConflict?.characterId }}
+          </div>
+          <q-btn
+            flat
+            round
+            dense
+            icon="mdi-close"
+            @click="compareConflict = null"
+          />
+        </q-card-section>
+        <q-separator />
+        <q-card-section
+          style="max-height: 60vh; overflow: auto"
+          class="q-pa-none"
+        >
+          <div v-if="!compareRows.length" class="q-pa-md text-grey-7">
+            Keine inhaltlichen Unterschiede im Zustand.
+          </div>
+          <q-markup-table v-else dense flat class="text-left">
+            <thead>
+              <tr>
+                <th>Feld</th>
+                <th>Lokal</th>
+                <th>Server</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in compareRows" :key="row.path">
+                <td class="text-caption text-grey-7">{{ row.path }}</td>
+                <td>{{ row.local }}</td>
+                <td>{{ row.remote }}</td>
+              </tr>
+            </tbody>
+          </q-markup-table>
+        </q-card-section>
+        <q-separator />
+        <q-card-actions align="right">
+          <q-btn
+            flat
+            color="primary"
+            label="Lokal behalten"
+            :disable="syncBusy"
+            @click="decideCompare('local')"
+          />
+          <q-btn
+            flat
+            color="primary"
+            label="Server übernehmen"
+            :disable="syncBusy"
+            @click="decideCompare('remote')"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <q-card class="q-mt-md">
       <div v-for="(entry, index) in layout" :key="entry.id">
@@ -268,7 +338,8 @@ import {
   parseLayoutFile,
   serializeLayoutFile
 } from "@/model/backup";
-import type { SyncDecision } from "@/model/sync";
+import type { SyncConflict, SyncDecision } from "@/model/sync";
+import { diffStates } from "@/model/syncDiff";
 import { openTextFile, saveTextFile } from "@/infrastructure/files";
 import { useSettingsStore } from "@/stores/settings";
 import { useBridgeStore } from "@/stores/bridge";
@@ -291,6 +362,13 @@ const dragIndex = ref<number | null>(null);
 const confirmingToken = ref(false);
 const syncUrl = ref("");
 const syncSecret = ref("");
+/** Konflikt, dessen beide Stände gerade verglichen werden (null = zu). */
+const compareConflict = ref<SyncConflict | null>(null);
+const compareRows = computed(() =>
+  compareConflict.value
+    ? diffStates(compareConflict.value.local, compareConflict.value.remote)
+    : []
+);
 
 watch(syncConfiguredUrl, value => (syncUrl.value = value), { immediate: true });
 
@@ -311,6 +389,12 @@ const runSync = () => void syncStore.now();
 
 const resolveConflict = (characterId: string, decision: SyncDecision) =>
   void syncStore.resolve(characterId, decision);
+
+const decideCompare = (decision: SyncDecision) => {
+  const conflict = compareConflict.value;
+  compareConflict.value = null;
+  if (conflict) void syncStore.resolve(conflict.characterId, decision);
+};
 
 const testRoll = () => void bridge.roll("3d6", "Testwurf");
 

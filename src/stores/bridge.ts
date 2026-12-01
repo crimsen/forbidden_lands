@@ -126,6 +126,16 @@ export const useBridgeStore = defineStore("bridge", () => {
 
   const pushCharacter = async () => {
     if (!deps || !connected.value) return;
+    // Liste immer mitschicken, damit die Extension auf einen anderen Charakter
+    // wechseln kann.
+    await deps.bridge.send({
+      type: "characters",
+      items: characters.items.map(entry => ({
+        id: entry.id,
+        name: characters.displayName(entry)
+      })),
+      currentId: characters.currentId
+    });
     const characterId = characters.currentId;
     if (!characterId) {
       await deps.bridge.send({ type: "character-clear" });
@@ -438,6 +448,22 @@ export const useBridgeStore = defineStore("bridge", () => {
             }
             return;
           }
+          if (message.type === "open-character") {
+            // Nur einen bekannten Charakter öffnen; ein unbekannter würde über
+            // `ensure` sonst einen leeren Bogen anlegen.
+            const id =
+              typeof message.characterId === "string"
+                ? message.characterId
+                : "";
+            if (
+              id &&
+              id !== characters.currentId &&
+              characters.items.some(entry => entry.id === id)
+            ) {
+              void characters.open(id);
+            }
+            return;
+          }
           if (message.type === "roll-request") {
             void requestRoll(message);
             return;
@@ -489,6 +515,12 @@ export const useBridgeStore = defineStore("bridge", () => {
     watch(
       () => characters.currentId,
       () => schedulePush()
+    );
+    // Liste bei Anlegen/Löschen erneut spiegeln.
+    watch(
+      () => characters.items,
+      () => schedulePush(),
+      { deep: true }
     );
   };
 

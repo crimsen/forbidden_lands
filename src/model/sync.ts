@@ -9,6 +9,14 @@ export interface SyncStatus {
 export interface SyncConflict {
   characterId: string;
   name: string;
+  /** Lokaler Zustand (JSON) für den Vergleich. */
+  local: string;
+  /** Serverzustand (JSON) für den Vergleich. */
+  remote: string;
+  /** Lokaler Änderungsstand (Zeitstempel). */
+  localUpdated: number;
+  /** Server-Revision des Gegenstands. */
+  remoteRev: number;
 }
 
 export interface SyncReport {

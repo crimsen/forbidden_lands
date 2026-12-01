@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
+import { Notify } from "quasar";
 import type {
   SyncConflict,
   SyncDecision,
@@ -39,7 +40,10 @@ export const useSyncStore = defineStore("sync", () => {
 
   const init = (dependencies: SyncDependencies) => {
     deps = dependencies;
-    void refreshStatus();
+    // Ist der Sync eingerichtet, gleicht die App beim Start automatisch ab.
+    void refreshStatus().then(() => {
+      if (configured.value) void now();
+    });
   };
 
   /** Speichert Adresse und Secret; das Secret wird nicht zurückgelesen. */
@@ -55,6 +59,14 @@ export const useSyncStore = defineStore("sync", () => {
     conflicts.value = report.conflicts;
     lastPulled.value = report.pulled;
     lastPushed.value = report.pushed;
+    if (report.conflicts.length > 0) {
+      Notify.create({
+        message:
+          "Cloud-Sync: Konflikte gefunden — in den Einstellungen vergleichen und entscheiden.",
+        color: "orange-9",
+        icon: "mdi-alert"
+      });
+    }
     if (report.pulled > 0) {
       await characters.refresh();
       // Der offene Bogen könnte betroffen sein; aus der Datenbank neu laden.

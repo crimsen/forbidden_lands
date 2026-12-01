@@ -11,6 +11,8 @@
 //!   app → ext  {"v":1,"type":"character","view":{…}}
 //!   app → ext  {"v":1,"type":"character-clear"}
 //!   ext → app  {"v":1,"type":"character-action","action":"…","args":{…}}
+//!   app → ext  {"v":1,"type":"characters","items":[{"id":"…","name":"…"}],"currentId":"…"}
+//!   ext → app  {"v":1,"type":"open-character","characterId":"…"}
 //!   ext → app  {"v":1,"type":"roll-request","requestId":"…","kind":"…","params":{…}}
 //!   ext → app  {"v":1,"type":"roll-push","requestId":"…"}
 //!   ext → app  {"v":1,"type":"roll-apply","requestId":"…","apply":"…","payload":{…}}
@@ -48,6 +50,7 @@ const ALLOWED_INBOUND: &[&str] = &[
     "roll-push",
     "roll-apply",
     "character-action",
+    "open-character",
 ];
 
 /// Ein Client gleichzeitig; eine zweite Verbindung übernimmt.
@@ -471,6 +474,11 @@ mod tests {
         assert!(received.contains("\"roll-result\""));
 
         client.close(None).await.expect("schließen");
+    }
+
+    #[test]
+    fn erlaubt_den_charakterwechsel() {
+        assert!(ALLOWED_INBOUND.contains(&"open-character"));
     }
 
     #[tokio::test]

@@ -83,6 +83,14 @@ pub struct SyncReport {
 pub struct SyncConflict {
     pub character_id: String,
     pub name: String,
+    /// Lokaler Zustand (opaker Payload) zum Vergleich.
+    pub local: String,
+    /// Serverzustand (opaker Payload) zum Vergleich.
+    pub remote: String,
+    /// Lokaler Änderungsstand (Datenbank-Zeitstempel).
+    pub local_updated: i64,
+    /// Server-Revision des Gegenstands.
+    pub remote_rev: i64,
 }
 
 #[derive(Serialize)]
@@ -160,6 +168,35 @@ pub async fn mark_picture_dirty(
 
 // --- Ablauf ----------------------------------------------------------------
 
+/// Baut einen Konflikt mit beiden Ständen (lokal und Server) für den Vergleich.
+async fn conflict_entry(
+    conn: &DatabaseConnection,
+    http: &reqwest::Client,
+    url: &str,
+    secret: &str,
+    character_id: &str,
+    name: &str,
+) -> Result<SyncConflict, String> {
+    let local = db::load_character_payload(conn, character_id)
+        .await?
+        .unwrap_or_default();
+    let local_updated = db::list_characters(conn)
+        .await?
+        .into_iter()
+        .find(|row| row.id == character_id)
+        .map(|row| row.updated_at)
+        .unwrap_or(0);
+    let remote = get_character(http, url, secret, character_id).await?;
+    Ok(SyncConflict {
+        character_id: character_id.to_string(),
+        name: name.to_string(),
+        local,
+        remote: remote.payload,
+        local_updated,
+        remote_rev: remote.rev,
+    })
+}
+
 async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
     let (url, secret) = config(conn).await?;
     let http = reqwest::Client::new();
@@ -194,10 +231,12 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
                     .as_ref()
                     .map_or(true, |k| k.local_updated_at != local_updated);
                 if local_changed {
-                    report.conflicts.push(SyncConflict {
-                        character_id: entry.id.clone(),
-                        name: entry.name.clone(),
-                    });
+                    report.conflicts.push(
+                        conflict_entry(
+                            conn, &http, &url, &secret, &entry.id, &entry.name,
+                        )
+                        .await?,
+                    );
                 } else {
                     import_remote(conn, &http, &url, &secret, entry).await?;
                     imported.insert(entry.id.clone());
@@ -239,10 +278,12 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
         let base = known.as_ref().map(|k| k.rev).unwrap_or(0);
         if let Some(entry) = remote.iter().find(|r| r.id == local.id) {
             if entry.rev != base {
-                report.conflicts.push(SyncConflict {
-                    character_id: local.id.clone(),
-                    name: local.name.clone(),
-                });
+                report.conflicts.push(
+                    conflict_entry(
+                        conn, &http, &url, &secret, &local.id, &local.name,
+                    )
+                    .await?,
+                );
                 continue;
             }
         }
@@ -268,10 +309,14 @@ async fn run_sync(conn: &DatabaseConnection) -> Result<SyncReport, String> {
                     .await?;
                 report.pushed += 1;
             }
-            Push::Conflict => report.conflicts.push(SyncConflict {
-                character_id: local.id.clone(),
-                name: local.name.clone(),
-            }),
+            Push::Conflict => {
+                report.conflicts.push(
+                    conflict_entry(
+                        conn, &http, &url, &secret, &local.id, &local.name,
+                    )
+                    .await?,
+                );
+            }
         }
     }
 

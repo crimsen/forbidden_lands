@@ -58,6 +58,6 @@ export default defineBoot(async () => {
     characters.items[0];
   if (target) await characters.open(target.id);
 
-  // Cloud-Sync: nur den Einrichtungsstatus laden, kein automatischer Abgleich.
+  // Cloud-Sync: ist er eingerichtet, gleicht die App hier beim Start ab.
   useSyncStore().init({ sync: createTauriSyncRepository() });
 });
