@@ -261,7 +261,10 @@
                 :key="row.path"
                 :class="row.changed ? 'bg-orange-1' : ''"
               >
-                <td class="text-caption text-grey-8">{{ row.path }}</td>
+                <td>
+                  <div class="text-body2">{{ row.label }}</div>
+                  <div class="text-caption text-grey-6">{{ row.path }}</div>
+                </td>
                 <td :class="row.changed ? 'text-weight-medium' : 'text-grey-5'">
                   {{ row.local }}
                 </td>

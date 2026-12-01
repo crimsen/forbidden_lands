@@ -1,13 +1,20 @@
 /** Vergleich zweier Cloud-Sync-Stände (lokal vs. Server) für den Konfliktdialog. */
 
+import { labelForPath } from "./syncLabels";
+
 export interface StateDiff {
   /** Punktpfad im Zustand, z. B. "attributes.Stärke.value". */
   path: string;
+  /** Lesbare Bezeichnung ("Attribute · Stärke · Wert"). */
+  label: string;
   local: string;
   remote: string;
   /** true, wenn sich der Wert zwischen lokal und Server unterscheidet. */
   changed: boolean;
 }
+
+/** Felder ohne Nutzerbedeutung (Layout, unbestätigte Eingaben) überspringen. */
+const IGNORED_KEYS = new Set(["collapsedPanels", "draft"]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -45,7 +52,7 @@ const flatten = (
     return;
   }
   if (isRecord(value)) {
-    const keys = Object.keys(value);
+    const keys = Object.keys(value).filter(key => !IGNORED_KEYS.has(key));
     if (keys.length === 0) {
       out.set(path, "{}");
       return;
@@ -75,15 +82,19 @@ export const diffStates = (
   remoteJson: string,
   includeUnchanged = false
 ): StateDiff[] => {
+  const localState = parse(localJson);
+  const remoteState = parse(remoteJson);
   const local = new Map<string, string>();
   const remote = new Map<string, string>();
-  flatten(parse(localJson), "", local);
-  flatten(parse(remoteJson), "", remote);
+  flatten(localState, "", local);
+  flatten(remoteState, "", remote);
 
   const paths = [...new Set([...local.keys(), ...remote.keys()])].sort();
   return paths
     .map(path => ({
       path,
+      // Namen aus dem Stand nehmen, in dem der Pfad vorkommt.
+      label: labelForPath(local.has(path) ? localState : remoteState, path),
       local: local.has(path) ? (local.get(path) ?? "") : "–",
       remote: remote.has(path) ? (remote.get(path) ?? "") : "–",
       changed: local.get(path) !== remote.get(path)

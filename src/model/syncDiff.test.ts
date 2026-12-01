@@ -10,12 +10,13 @@ describe("diffStates", () => {
     expect(diffStates(json, json)).toEqual([]);
   });
 
-  it("zeigt nur den abweichenden Pfad mit beiden Werten", () => {
+  it("zeigt nur den abweichenden Pfad mit Label und beiden Werten", () => {
     const local = state({ Stärke: { value: 3 } });
     const remote = state({ Stärke: { value: 5 } });
     expect(diffStates(local, remote)).toEqual([
       {
         path: "attributes.Stärke.value",
+        label: "Attribute · Stärke · Wert",
         local: "3",
         remote: "5",
         changed: true
@@ -27,24 +28,66 @@ describe("diffStates", () => {
     const local = JSON.stringify({ name: "Anna" });
     const remote = JSON.stringify({ name: "Anna", notes: "Blei" });
     expect(diffStates(local, remote)).toEqual([
-      { path: "notes", local: "–", remote: "Blei", changed: true }
+      {
+        path: "notes",
+        label: "Notizen",
+        local: "–",
+        remote: "Blei",
+        changed: true
+      }
     ]);
   });
 
-  it("vergleicht Listen über ihre Indizes", () => {
-    const local = JSON.stringify({ gear: [{ name: "Schwert" }] });
-    const remote = JSON.stringify({ gear: [{ name: "Axt" }] });
+  it("löst Ausrüstungslisten über den Namen auf", () => {
+    const local = JSON.stringify({
+      characterGear: { weapons: [{ data: { name: "Schwert" } }] }
+    });
+    const remote = JSON.stringify({
+      characterGear: { weapons: [{ data: { name: "Axt" } }] }
+    });
     expect(diffStates(local, remote)).toEqual([
-      { path: "gear.0.name", local: "Schwert", remote: "Axt", changed: true }
+      {
+        path: "characterGear.weapons.0.data.name",
+        label: "Ausrüstung · Waffen · Schwert · Name",
+        local: "Schwert",
+        remote: "Axt",
+        changed: true
+      }
     ]);
   });
 
   it("liefert mit includeUnchanged auch unveränderte Felder", () => {
     const json = JSON.stringify({ name: "Anna", notes: "x" });
     expect(diffStates(json, json, true)).toEqual([
-      { path: "name", local: "Anna", remote: "Anna", changed: false },
-      { path: "notes", local: "x", remote: "x", changed: false }
+      {
+        path: "name",
+        label: "Name",
+        local: "Anna",
+        remote: "Anna",
+        changed: false
+      },
+      {
+        path: "notes",
+        label: "Notizen",
+        local: "x",
+        remote: "x",
+        changed: false
+      }
     ]);
+  });
+
+  it("lässt Layout und Entwürfe außen vor", () => {
+    const local = JSON.stringify({
+      name: "Anna",
+      collapsedPanels: ["a"],
+      skills: [{ name: "Kraft", value: 1, draft: 1 }]
+    });
+    const remote = JSON.stringify({
+      name: "Anna",
+      collapsedPanels: ["b"],
+      skills: [{ name: "Kraft", value: 1, draft: 2 }]
+    });
+    expect(diffStates(local, remote)).toEqual([]);
   });
 
   it("wirft bei ungültigem JSON nicht", () => {
